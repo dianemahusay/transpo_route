@@ -1,68 +1,88 @@
 import folium
 
+# Palette 
+PURPLE = "#5200ff"
+NAVY = "#080f25"
+LIME = "#c8ff00"
+WHITE = "#ffffff"
+
+#toggle icon
+def _square_icon(size, fill, border):
+  half = size // 2
+  html = (
+      f'<div style="width:{size}px;height:{size}px;background:{fill};'
+      f'border:3px solid {border};box-sizing:border-box;"></div>'
+  )
+  return folium.DivIcon(html=html, icon_size=(size, size), icon_anchor=(half, half))
+
 
 def create_route_map(
-    nodes, path_coords=None, mst_edges=None, origin=None, destination=None
+    nodes,
+    path_coords=None,
+    mst_edges=None,
+    origin=None,
+    destination=None,
+    node_types=None,
+    tiles="OpenStreetMap",
 ):
-  """
-    Renders an interactive Folium map centered on UP Mindanao.
-    - nodes: dict of { "Stop Name": (lat, lon) }
-    - path_coords: list of (lat, lon) tuples for Dijkstra's shortest path
-    - mst_edges: list of ((lat1, lon1), (lat2, lon2)) tuples for the MST
-    """
-  # Default center: UP Mindanao Campus, Mintal
+  
   if nodes and origin in nodes:
     center_coords = list(nodes[origin])
   elif nodes:
-    center_coords = list(next(iter(nodes.values())))
+    lats = [c[0] for c in nodes.values()]
+    lons = [c[1] for c in nodes.values()]
+    center_coords = [sum(lats) / len(lats), sum(lons) / len(lons)]
   else:
     center_coords = [7.0846, 125.4836]
 
-  m = folium.Map(location=center_coords, zoom_start=16, tiles="OpenStreetMap")
+  m = folium.Map(
+      location=center_coords, zoom_start=16, tiles=tiles, control_scale=True
+  )
 
-  # 1. Plot all campus stops/landmarks
-  for name, coords in nodes.items():
-    if name == origin:
-      color, radius = "#16a34a", 10  # Green: Origin
-      label = f"START: {name}"
-    elif name == destination:
-      color, radius = "#dc2626", 10  # Red: Destination
-      label = f"END: {name}"
-    else:
-      color, radius = "#2563eb", 7  # Blue: Campus Stop
-      label = name
-
-    folium.CircleMarker(
-        location=coords,
-        radius=radius,
-        color=color,
-        fill=True,
-        fill_color=color,
-        fill_opacity=0.9,
-        tooltip=label,
-        popup=f"<b>{label}</b><br>Lat: {coords[0]:.5f}<br>Lon: {coords[1]:.5f}",
-    ).add_to(m)
-
-  # 2. Draw Dijkstra Shortest Path (Solid Red Line)
-  if path_coords and len(path_coords) > 1:
-    folium.PolyLine(
-        locations=path_coords,
-        color="#ef4444",
-        weight=5,
-        opacity=0.9,
-        tooltip="Shortest Path (Dijkstra)",
-    ).add_to(m)
-
-  # 3. Draw Minimum Spanning Tree (Dashed Green Lines)
+  #Minimum Spanning Tree 
   if mst_edges:
     for coord_a, coord_b in mst_edges:
       folium.PolyLine(
           locations=[coord_a, coord_b],
-          color="#10b981",
+          color=PURPLE,
           weight=4,
           dash_array="6, 6",
-          opacity=0.85,
+          opacity=0.9,
           tooltip="MST Connection",
       ).add_to(m)
+
+  #Shortest path
+  if path_coords and len(path_coords) > 1:
+    folium.PolyLine(
+        locations=path_coords, color=WHITE, weight=11, opacity=0.95
+    ).add_to(m)
+    folium.PolyLine(
+        locations=path_coords,
+        color=PURPLE,
+        weight=6,
+        opacity=1,
+        tooltip="Shortest Path (Dijkstra)",
+    ).add_to(m)
+    m.fit_bounds(path_coords, padding=(40, 40))
+
+  #Stops 
+  for name, coords in nodes.items():
+    is_building = node_types is None or node_types.get(name, "Building") == "Building"
+
+    if name == origin:
+      icon, label = _square_icon(24, LIME, NAVY), f"START: {name}"
+    elif name == destination:
+      icon, label = _square_icon(24, PURPLE, NAVY), f"END: {name}"
+    elif is_building:
+      icon, label = _square_icon(16, NAVY, LIME), name
+    else:
+      icon, label = _square_icon(9, WHITE, PURPLE), name
+
+    folium.Marker(
+        location=coords,
+        icon=icon,
+        tooltip=label,
+        popup=f"<b>{label}</b><br>Lat: {coords[0]:.5f}<br>Lon: {coords[1]:.5f}",
+    ).add_to(m)
 
   return m
