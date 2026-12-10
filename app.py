@@ -1,5 +1,6 @@
 import heapq
 from html import escape
+from dataset import UPMIN_COORDS
 
 import streamlit as st
 from streamlit_folium import st_folium
@@ -18,35 +19,6 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
-
-# UPMin Campus coordinates
-UPMIN_COORDS = {
-    "ADMIN": (7.0857, 125.4849),
-    "SOM": (7.0870, 125.4841),
-    "LIB": (7.0848, 125.4838),
-    "EBL": (7.0840, 125.4852),
-    "KAL": (7.0849, 125.4867), 
-    "CSM": (7.0836, 125.4773),  
-    "CARIM": (7.0845, 125.4793),
-    "CCOM": (7.0867, 125.4813),  
-    "SCOM": (7.0864, 125.4717),  
-    # --- INTERSECTIONS ---
-    "INT01": (7.0842, 125.4857),
-    "INT02": (7.0842, 125.4866),
-    "INT03": (7.0849, 125.4866),
-    "INT04": (7.0862, 125.4868),
-    "INT05": (7.0859, 125.4856),
-    "INT06": (7.0861, 125.4852),
-    "INT07": (7.0855, 125.4854),
-    "INT08": (7.0843, 125.4839),
-    "INT09": (7.0844, 125.4801),
-    "INT10": (7.0844, 125.4777),
-    "INT11": (7.0846, 125.4723),
-    "INT12": (7.0870, 125.4721),
-    "INT13": (7.0870, 125.4694),
-    "INT14": (7.0848, 125.4694),
-    "INT15": (7.0863, 125.4721),
-}
 
 # --- UI CONSTANTS ---
 PAGE_MAP, PAGE_NODES, PAGE_EDGES = "MAP", "NODE DATASET", "EDGE DATASET"

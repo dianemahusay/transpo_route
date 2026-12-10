@@ -27,7 +27,9 @@ NODE_DATA = [
     (20, "Intersection 12", "INT12", "Intersection"),
     (21, "Intersection 13", "INT13", "Intersection"),
     (22, "Intersection 14", "INT14", "Intersection"),
-    (23, "Intersection 15", "INT15", "Intersection")
+    (23, "Intersection 15", "INT15", "Intersection"),
+    (24, "Intersection 16", "INT16", "Intersection"),
+    (25, "Intersection 17", "INT17", "Intersection")
 ]
 
 
@@ -35,43 +37,127 @@ NODE_DATA = [
 # True  = Two-way road
 # False = One-way road
 EDGE_DATA = [
-    ("E01", "INT14", "INT13", 393, True),
+    ("E01", "INT14", "INT15", 393, True),
     ("E02", "INT14", "INT11", 215, True),
-    ("E03", "INT13", "INT12", 163, True),
+    ("E03", "INT09", "INT12", 300, True),
     ("E04", "INT11", "INT15", 57, True),
-    ("E05", "INT15", "INT12", 73, True),
+    ("E05", "INT12", "INT13", 293, True),
     ("E06", "INT15", "SCOM", 12, True),
 
     ("E07", "INT11", "INT10", 247, True),
     ("E08", "INT10", "CSM", 15, True),
-    ("E09", "INT10", "CARIM", 85, True),
-    ("E10", "CARIM", "INT09", 38, True),
 
-    ("E11", "INT09", "CCOM", 446.17, True),
-    ("E12", "CCOM", "SOM", 123.14, True),
-    ("E13", "SOM", "INT06", 116.59, True),
+    ("E09", "INT09", "CCOM", 446.17, True),
+    ("E10", "CCOM", "SOM", 160, True),
+    ("E11", "SOM", "INT06", 116.59, True),
 
-    ("E14", "INT09", "INT08", 201, True),
-    ("E15", "INT08", "LIB", 38, True),
-    ("E16", "INT08", "EBL", 136, True),
-    ("E17", "EBL", "INT01", 67, True),
+    ("E12", "INT09", "INT08", 201, True),
+    ("E13", "INT08", "LIB", 38, True),
 
-    ("E18", "INT01", "INT07", 373, True),
-    ("E19", "INT01", "INT02", 126, True),
-    ("E20", "INT02", "INT03", 86, True),
-    ("E21", "INT03", "INT04", 321, True),
-    ("E22", "INT03", "KAL", 25, True),
-    ("E23", "INT04", "INT05", 138.46, True),
+    ("E14", "INT01", "INT07", 373, True),
+    ("E15", "INT01", "INT02", 126, True),
+    ("E16", "INT02", "INT03", 86, True),
+    ("E17", "INT03", "INT04", 321, True),
+    ("E18", "INT03", "KAL", 25, True),
+    ("E19", "INT04", "INT05", 138.46, True),
 
-    # ADMIN circular road (assumed clockwise)
-    ("E24", "INT07", "ADMIN", 12, False),
-    ("E25", "ADMIN", "INT06", 17, False),
-    ("E26", "INT06", "INT05", 13, False),
-    ("E27", "INT05", "INT07", 23, False),
+   # ADMIN circular road (counterclockwise)
+    ("E20", "ADMIN", "INT07", 12, False),
+    ("E21", "INT06", "ADMIN", 17, False),
+    ("E22", "INT05", "INT06", 13, False),
+    ("E23", "INT07", "INT05", 23, False),
+
+    ("E24", "INT06", "INT13", 129, True),
+
+    # EBL road connections and main gate access
+    ("E25", "INT16", "INT08", 128, True),
+    ("E26", "INT01", "INT16", 74, True),
+    ("E27", "INT16", "EBL", 26, True),
+
+    # CARIM road connections and building access
+    ("E28", "INT09", "INT17", 68.5, True),
+    ("E29", "INT17", "INT10", 196.4, True),
+    ("E30", "INT17", "CARIM", 21.14, True),
 ]
 
+# Building abbreviation: designated access intersection
+BUILDING_ACCESS = {
+    "CSM": "INT10",
+    "ADMIN": "INT07",
+    "SOM": "INT06",
+    "EBL": "INT16",
+    "CARIM": "INT17",
+    "CCOM": None,
+    "SCOM": "INT15",
+    "LIB": "INT08",
+    "KAL": "INT03",
+}
+
+# UPMin Campus coordinates mapped to your dataset.py abbreviations
+UPMIN_COORDS = {
+    # --- BUILDINGS (Matched to OpenStreetMap labels in your screenshot) ---
+    "ADMIN": (7.0857, 125.4849),  # CHSS Admin Building (west of Oblation Circle)
+    "SOM": (7.0870, 125.4841),  # School of Management (north, University Ave)
+    "LIB": (7.0848, 125.48385),  # UP Mindanao Library (west-center)
+    "EBL": (
+        7.0840,
+        125.4852,
+    ),  # Elias B. Lopez Dormitory Hall (south of Bagobo Rd)
+    "KAL": (
+        7.0849,
+        125.4869,
+    ),  # Kalimudan Covered Court (east, past Student Center Lane)
+    "CSM": (7.08355, 125.477580),  # College of Science & Math (further west)
+    "CARIM": (7.0845, 125.4793),  # Between CSM and University Ave / SOM
+    "CCOM": (7.0867, 125.4813),  # Cultural Complex (east of SOM along Univ Ave)
+    "SCOM": (7.0864, 125.47178),  # Sports Complex / DHK (northwest campus)
+    # --- INTERSECTIONS (Snapped to the actual roads between those buildings) ---
+    "INT01": (7.0842, 125.485775),  # Bagobo Road north of EBL Dormitory
+    "INT02": (7.0842, 125.48658),  # Bagobo Rd & road heading south from Oblation
+    "INT03": (7.0849, 125.48668),  # Bagobo Rd & Student Center Lane (by Kalimudan)
+    "INT04": (7.08616, 125.486831),  # Student Center Lane & University Ave (east)
+    "INT05": (7.0859, 125.48557),  # South-east side of Oblation Circle
+    "INT06": (7.0861, 125.48528),  # North-east side of Oblation Circle
+    "INT07": (7.08556, 125.48539),  # West side of Oblation Circle (by ADMIN)
+    "INT08": (7.0843, 125.48394),  # Bagobo Rd south of Library
+    "INT09": (7.0844, 125.4801),  # University Ave south of SOM
+    "INT10": (7.0844, 125.4777),  # University Ave junction south of CSM
+    "INT11": (7.0846, 125.47223),  # Road heading north toward Sports Complex
+    "INT12": (7.08658, 125.48170),  # East side of Sports Complex loop
+    "INT13": (7.08680, 125.48435),  # Northeast corner of Sports Complex loop
+    "INT14": (7.084766, 125.46947),  # Northwest corner of Sports Complex loop
+    "INT15": (7.08628, 125.47223),  # South entrance to Sports Complex / DHK
+    "INT16": (7.084211, 125.48510),
+    "INT17": (7.08442, 125.47948)
+}
 
 
+ROAD_GEOMETRY = {
+    # INT12 to INT13
+    "E05": [
+        # Insert intermediate coordinates
+    ],
+
+    # INT09 to INT12
+    "E03": [
+        
+    ],
+
+    # INT09 to CCOM
+    "E11": [
+        # Insert intermediate coordinates
+    ],
+
+    # INT07 to ADMIN
+    "E24": [
+        # Insert intermediate coordinates
+    ],
+
+    # ADMIN to INT06
+    "E25": [
+        # Insert intermediate coordinates
+    ],
+}
 
 # CONSTRUCT THE GRAPH
 def build_graph(node_data=None, edge_data=None):
@@ -90,8 +176,24 @@ def build_graph(node_data=None, edge_data=None):
     for record in node_data:
         try:
             node = Node(*record)
-            graph.add_node(node)
+            node_id, name, abbreviation, node_type = record
 
+            # Retrieve hardcoded coordinates
+            latitude, longitude = UPMIN_COORDS.get(
+                abbreviation,
+                (None, None)
+            )
+
+            node = Node(
+                node_id,
+                name,
+                abbreviation,
+                node_type,
+                latitude,
+                longitude
+            )
+            graph.add_node(node)
+            
         except (ValueError, TypeError) as error:
             errors.append(f"Node {record}: {error}")
 
