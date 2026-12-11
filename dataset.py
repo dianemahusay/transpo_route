@@ -36,58 +36,71 @@ NODE_DATA = [
 # Edge ID, Source, Destination, Distance (m), Bidirectional
 # True  = Two-way road
 # False = One-way road
+
+# Edge ID, Source, Destination, Distance (m), Bidirectional
+# True  = Two-way road
+# False = One-way road
+
 EDGE_DATA = [
-    ("E01", "INT14", "INT15", 393, True),
-    ("E02", "INT14", "INT11", 215, True),
+
+    # SPORTS COMPLEX / DHK ROAD NETWORK
+    ("E01", "INT14", "INT15", 700, True),
+    ("E02", "INT14", "INT11", 300, True),
     ("E03", "INT09", "INT12", 300, True),
-    ("E04", "INT11", "INT15", 57, True),
-    ("E05", "INT12", "INT13", 293, True),
-    ("E06", "INT15", "SCOM", 12, True),
+    ("E04", "INT11", "INT15", 200, True),
+    ("E05", "INT12", "INT13", 330, True),
+    ("E06", "INT15", "SCOM", 25, True),
 
-    ("E07", "INT11", "INT10", 247, True),
-    ("E08", "INT10", "CSM", 15, True),
+    # CSM ROAD CONNECTIONS
+    ("E07", "INT11", "INT10", 500, True),
+    ("E08", "INT10", "CSM", 30, True),
 
-    ("E09", "INT09", "CCOM", 446.17, True),
-    ("E10", "CCOM", "SOM", 160, True),
-    ("E11", "SOM", "INT06", 116.59, True),
+    # CULTURAL COMPLEX AND SOM ACCESS
+    ("E10", "INT12", "CCOM", 15, True),
+    ("E11", "INT13", "SOM", 20, True),
 
-    ("E12", "INT09", "INT08", 201, True),
+    # LIBRARY ROAD CONNECTIONS
+    ("E12", "INT09", "INT08", 450, True),
     ("E13", "INT08", "LIB", 38, True),
 
-    ("E14", "INT01", "INT07", 373, True),
-    ("E15", "INT01", "INT02", 126, True),
-    ("E16", "INT02", "INT03", 86, True),
-    ("E17", "INT03", "INT04", 321, True),
+    # MAIN CAMPUS ROAD CONNECTIONS
+    ("E14", "INT01", "INT07", 280, True),
+    ("E15", "INT01", "INT02", 90, True),
+    ("E16", "INT02", "INT03", 70, True),
+    ("E17", "INT03", "INT04", 200, True),
     ("E18", "INT03", "KAL", 25, True),
-    ("E19", "INT04", "INT05", 138.46, True),
+    ("E19", "INT04", "INT05", 200, True),
 
-   # ADMIN circular road (counterclockwise)
-    ("E20", "ADMIN", "INT07", 12, False),
-    ("E21", "INT06", "ADMIN", 17, False),
-    ("E22", "INT05", "INT06", 13, False),
+    # ADMIN CIRCULAR ROAD (COUNTERCLOCKWISE)
+    ("E20", "ADMIN", "INT07", 20, False),
+    ("E21", "INT06", "ADMIN", 40, False),
+    ("E22", "INT05", "INT06", 10, False),
     ("E23", "INT07", "INT05", 23, False),
 
-    ("E24", "INT06", "INT13", 129, True),
+    # UNIVERSITY AVENUE CONNECTION
+    ("E24", "INT06", "INT13", 220, True),
 
-    # EBL road connections and main gate access
-    ("E25", "INT16", "INT08", 128, True),
-    ("E26", "INT01", "INT16", 74, True),
-    ("E27", "INT16", "EBL", 26, True),
+    # EBL ROAD CONNECTIONS
+    ("E25", "INT16", "INT08", 50, True),
+    ("E26", "INT01", "INT16", 50, True),
+    ("E27", "INT16", "EBL", 20, True),
 
-    # CARIM road connections and building access
-    ("E28", "INT09", "INT17", 68.5, True),
-    ("E29", "INT17", "INT10", 196.4, True),
-    ("E30", "INT17", "CARIM", 21.14, True),
+    # CARIM ROAD CONNECTIONS
+    ("E28", "INT09", "INT17", 50, True),
+    ("E29", "INT17", "INT10", 300, True),
+    ("E30", "INT17", "CARIM", 15, True),
+
 ]
+
 
 # Building abbreviation: designated access intersection
 BUILDING_ACCESS = {
     "CSM": "INT10",
     "ADMIN": "INT07",
-    "SOM": "INT06",
+    "SOM": "INT13",
     "EBL": "INT16",
     "CARIM": "INT17",
-    "CCOM": None,
+    "CCOM": "INT12",
     "SCOM": "INT15",
     "LIB": "INT08",
     "KAL": "INT03",
