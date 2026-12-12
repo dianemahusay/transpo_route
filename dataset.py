@@ -74,11 +74,11 @@ EDGE_DATA = [
     # ADMIN CIRCULAR ROAD (COUNTERCLOCKWISE)
     ("E20", "ADMIN", "INT07", 20, False),
     ("E21", "INT06", "ADMIN", 40, False),
-    ("E22", "INT05", "INT06", 10, False),
+    ("E22", "INT05", "INT07", 10, False),
     ("E23", "INT07", "INT05", 23, False),
 
     # UNIVERSITY AVENUE CONNECTION
-    ("E24", "INT06", "INT13", 220, True),
+    ("E24", "INT13", "INT06", 220, False),
 
     # EBL ROAD CONNECTIONS
     ("E25", "INT16", "INT08", 50, True),
@@ -106,9 +106,8 @@ BUILDING_ACCESS = {
     "KAL": "INT03",
 }
 
-# UPMin Campus coordinates mapped to your dataset.py abbreviations
+# UPMin Campus coordinates 
 UPMIN_COORDS = {
-    # --- BUILDINGS (Matched to OpenStreetMap labels in your screenshot) ---
     "ADMIN": (7.0857, 125.4849),  # CHSS Admin Building (west of Oblation Circle)
     "SOM": (7.0870, 125.4841),  # School of Management (north, University Ave)
     "LIB": (7.0848, 125.48385),  # UP Mindanao Library (west-center)
@@ -142,34 +141,6 @@ UPMIN_COORDS = {
     "INT15": (7.08628, 125.47223),  # South entrance to Sports Complex / DHK
     "INT16": (7.084211, 125.48510),
     "INT17": (7.08442, 125.47948)
-}
-
-
-ROAD_GEOMETRY = {
-    # INT12 to INT13
-    "E05": [
-        # Insert intermediate coordinates
-    ],
-
-    # INT09 to INT12
-    "E03": [
-        
-    ],
-
-    # INT09 to CCOM
-    "E11": [
-        # Insert intermediate coordinates
-    ],
-
-    # INT07 to ADMIN
-    "E24": [
-        # Insert intermediate coordinates
-    ],
-
-    # ADMIN to INT06
-    "E25": [
-        # Insert intermediate coordinates
-    ],
 }
 
 # CONSTRUCT THE GRAPH

@@ -1,5 +1,6 @@
 import folium
 from branca.element import MacroElement
+from folium.plugins import PolyLineTextPath
 from jinja2 import Template
 
 # Palette (calm, high-contrast)
@@ -111,15 +112,22 @@ def create_route_map(
   if mst_edges:
     for edge in mst_edges:
       # (points, tooltip) with a road-following polyline, or legacy (a, b[, tooltip])
+      oneway = False
       if isinstance(edge[0][0], (list, tuple)):
         points, tip = edge[0], (edge[1] if len(edge) > 1 else "MST Connection")
+        oneway = bool(edge[2]) if len(edge) > 2 else False
       else:
         points = [edge[0], edge[1]]
         tip = edge[2] if len(edge) > 2 else "MST Connection"
-      folium.PolyLine(
+      line = folium.PolyLine(
           locations=points, color=MST_COLOR, weight=4,
           dash_array="6, 6", opacity=0.9, tooltip=tip,
       ).add_to(m)
+      if oneway:  # arrows show the legal direction of travel
+        PolyLineTextPath(
+            line, "      ►      ", repeat=True, offset=6,
+            attributes={"fill": MST_COLOR, "font-size": "16", "font-weight": "bold"},
+        ).add_to(m)
 
   # Original route, faded, when a detour replaces it
   if baseline_coords and len(baseline_coords) > 1:
@@ -143,11 +151,16 @@ def create_route_map(
     folium.PolyLine(locations=path_coords, color=WHITE, weight=11, opacity=0.95).add_to(m)
     if path_segments:
       for seg in path_segments:
-        folium.PolyLine(
+        line = folium.PolyLine(
             locations=seg["coords"], color=ROUTE, weight=6, opacity=1,
             tooltip=seg.get("tooltip"),
             popup=folium.Popup(seg.get("popup", seg.get("tooltip", "")), max_width=240),
         ).add_to(m)
+        if seg.get("oneway"):
+          PolyLineTextPath(
+              line, "    ►    ", repeat=True, offset=5,
+              attributes={"fill": WHITE, "font-size": "12", "font-weight": "bold"},
+          ).add_to(m)
     else:
       folium.PolyLine(
           locations=path_coords, color=ROUTE, weight=6, opacity=1,

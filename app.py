@@ -10,11 +10,15 @@ from streamlit_folium import st_folium
 from dataset import build_graph
 from visualization import create_route_map, TILE_STYLES
 
-from dijkstra import dijkstra
 from mst import build_road_network_mst
-
 from hash_table import build_campus_index
 import road_geometry
+
+try:  # optional hand-drawn road shapes: {"E05": [(lat, lon), ...]} from source to destination
+  from dataset import ROAD_GEOMETRY
+except ImportError:
+  ROAD_GEOMETRY = {}
+_MANUAL = {}  # (source_abbr, dest_abbr) -> full polyline, rebuilt on every run
 
 st.set_page_config(
     page_title="UPMin Campus Transportation Guide",
@@ -148,8 +152,9 @@ CSS = """
 .ctl-label {
   font-family: 'Pixelify Sans', monospace; font-weight: 700; font-size: 14px;
   letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 2px 0 0;
-  line-height: 1.8; padding-bottom: 2px; overflow: visible;
+  line-height: 1.8; padding-bottom: 10px; overflow: visible;
 }
+.ctl-note { font-size: 11px; color: var(--ink); opacity: .75; margin-top: 2px; }
 .ctl-divider { border-top: 2px dashed rgba(47,111,115,.35); margin: 10px 0 6px; }
 
 /* Radios rendered as clean pill buttons */
@@ -403,28 +408,28 @@ def make_resolver(all_nodes):
   return lambda x: table.get(str(x), str(x))
 
 
-def build_edge_index(all_edges, resolve):
+def build_edge_index(all_edges, resolve, ignore_oneway=False):
   """(a, b) -> index of the shortest edge that can be travelled a -> b."""
   best = {}
   for i, e in enumerate(all_edges):
     s, d = resolve(e.source), resolve(e.destination)
-    pairs = [(s, d)] + ([(d, s)] if e.bidirectional else [])
+    pairs = [(s, d)] + ([(d, s)] if (e.bidirectional or ignore_oneway) else [])
     for p in pairs:
       if p not in best or e.distance < all_edges[best[p]].distance:
         best[p] = i
   return best
 
 
-def dijkstra_excluding(all_edges, resolve, src, dst, closed):
+def dijkstra_excluding(all_edges, resolve, src, dst, closed, ignore_oneway=False):
   """Dijkstra over the edge list, skipping edge indexes in `closed`.
-  Honours one-way edges. Returns (path_abbrs, total) or ([], inf)."""
+  Honours one-way edges unless `ignore_oneway=True` (walking). Returns (path_abbrs, total) or ([], inf)."""
   adj = {}
   for i, e in enumerate(all_edges):
     if i in closed:
       continue
     s, d, w = resolve(e.source), resolve(e.destination), float(e.distance)
     adj.setdefault(s, []).append((d, w))
-    if e.bidirectional:
+    if e.bidirectional or ignore_oneway:
       adj.setdefault(d, []).append((s, w))
 
   dist, prev, seen = {src: 0.0}, {}, set()
@@ -461,7 +466,14 @@ def edges_between(all_edges, resolve, idx):
 
 
 def road_path(a, b):
-  """Polyline following the real road between two node abbreviations."""
+  """Polyline following the real road between two node abbreviations.
+  Hand-drawn points from dataset.ROAD_GEOMETRY win over the automatic road fitting."""
+  pts = _MANUAL.get((a, b))
+  if pts:
+    return pts
+  pts = _MANUAL.get((b, a))
+  if pts:
+    return list(reversed(pts))
   return road_geometry.get_path(UPMIN_COORDS[a], UPMIN_COORDS[b])
 
 
@@ -477,7 +489,7 @@ def route_polyline(path):
   return pts
 
 
-def build_segments(path, edge_index, all_edges, node_by_abbr):
+def build_segments(path, edge_index, all_edges, node_by_abbr, walking=False):
   segs = []
   for a, b in zip(path, path[1:]):
     if a not in UPMIN_COORDS or b not in UPMIN_COORDS:
@@ -485,14 +497,17 @@ def build_segments(path, edge_index, all_edges, node_by_abbr):
     na = node_by_abbr[a].name if a in node_by_abbr else a
     nb = node_by_abbr[b].name if b in node_by_abbr else b
     i = edge_index.get((a, b))
+    oneway = False
     if i is not None:
       e = all_edges[i]
-      way = "Two-way" if e.bidirectional else "One-way"
+      oneway = (not e.bidirectional) and not walking
+      way = "Two-way" if e.bidirectional else ("One-way (walkable)" if walking else "One-way")
       info = f"{e.distance:.0f} m · {way} · edge {e.id}"
     else:
       info = "edge n/a"
     segs.append({
         "coords": road_path(a, b),
+        "oneway": oneway,
         "tooltip": f"{a} → {b} · {info}",
         "popup": f"<b>{escape(na)} → {escape(nb)}</b><br>{info}",
     })
@@ -521,7 +536,7 @@ def handle_map_event(event, building_coords, abbr_set):
     kind = "origin" if tip.startswith("START PIN") else "dest"
     if ss.get(kind) != snapped:
       ss["_pending"] = {kind: snapped}
-    st.rerun()  # redraw so the pin snaps onto the node even if nothing changed
+    st.rerun()
     return
 
   for found in re.findall(r"\(([^()]+)\)", tip):
@@ -557,6 +572,9 @@ def render_controls(options):
       "Travel by", TRAVEL_MODES, key="w_travel", label_visibility="collapsed", horizontal=True,
       **_idx("w_travel", "travel", TRAVEL_MODES, TRAVEL_MODES[0]),
   )
+  note = ("Walking allows both directions on roads." if ss["travel"] == "walking"
+          else "Commuting follows one-way road directions.")
+  st.markdown(f'<div class="ctl-note">{note}</div>', unsafe_allow_html=True)
   st.markdown('<div class="ctl-divider"></div><div class="ctl-label">View</div>', unsafe_allow_html=True)
   ss["mode"] = st.radio(
       "View mode", [MODE_SP, MODE_MST], key="w_mode", label_visibility="collapsed",
@@ -603,7 +621,7 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
   node_by_abbr = {n.abbreviation: n for n in all_nodes}
   label_of = {n.abbreviation: f"{n.name} ({n.abbreviation})" for n in all_nodes}
   resolve = make_resolver(all_nodes)
-  edge_index = build_edge_index(all_edges, resolve)
+  directed_index = build_edge_index(all_edges, resolve, ignore_oneway=False)
   building_coords = {a: UPMIN_COORDS[a] for a in options if a in UPMIN_COORDS}
 
   degree = {}
@@ -619,9 +637,18 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
   }
 
   # Fit every edge to the real road (cached on disk; falls back to straight lines offline)
+  _MANUAL.clear()
+  for e in all_edges:
+    mid = ROAD_GEOMETRY.get(e.id) or []
+    sa, da = resolve(e.source), resolve(e.destination)
+    if mid and sa in UPMIN_COORDS and da in UPMIN_COORDS:
+      _MANUAL[(sa, da)] = [UPMIN_COORDS[sa]] + [tuple(pt) for pt in mid] + [UPMIN_COORDS[da]]
+
   edge_pairs = []
   for e in all_edges:
     sa, da = resolve(e.source), resolve(e.destination)
+    if (sa, da) in _MANUAL:
+      continue
     if sa in UPMIN_COORDS and da in UPMIN_COORDS:
       edge_pairs.append((UPMIN_COORDS[sa], UPMIN_COORDS[da], float(e.distance)))
   if road_geometry.needs_fetch(edge_pairs):
@@ -647,6 +674,8 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
   travel = ss.get("travel", TRAVEL_MODES[0])
   mode = ss.get("mode", MODE_SP)
   tiles = ss.get("tiles", "Street")
+  walking = travel == "walking"
+  edge_index = build_edge_index(all_edges, resolve, ignore_oneway=walking)
 
   if panel_open:
     sprite = WALK_SVG if travel == "walking" else COMMUTE_SVG
@@ -664,32 +693,46 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
   route_idxs = []
 
   if mode == MODE_SP:
-    o_abbr = ss.get("origin", options[0])
-    d_abbr = ss.get("dest", options[min(1, len(options) - 1)])
-    o_abbr = campus_index.find_node(o_abbr).abbreviation
-    d_abbr = campus_index.find_node(d_abbr).abbreviation
+    raw_o = ss.get("origin", options[0])
+    raw_d = ss.get("dest", options[min(1, len(options) - 1)])
+    o_abbr = campus_index.find_node(raw_o).abbreviation
+    d_abbr = campus_index.find_node(raw_d).abbreviation
     origin_label, dest_label = label_of.get(o_abbr), label_of.get(d_abbr)
-    path_abbrs, total = dijkstra(graph, o_abbr, d_abbr)
+
+    path_abbrs, total = dijkstra_excluding(
+        all_edges, resolve, o_abbr, d_abbr, set(), ignore_oneway=walking
+    )
     if path_abbrs:
       route_idxs = route_edge_indexes(path_abbrs, edge_index)
       path_coords = route_polyline(path_abbrs)
       minutes = _minutes(total, travel)
-      summary = f"{o_abbr} → {d_abbr} · {total:.0f} m · about {minutes} min by {travel}"
+      route_str = " → ".join(path_abbrs)
+      summary = f"{route_str} · {total:.0f} m · about {minutes} min by {travel}"
     else:
-      summary = f"No route found from {o_abbr} to {d_abbr}"
+      summary = f"No route found from {o_abbr} to {d_abbr} by {travel}"
   else:
     mst_result = build_road_network_mst(graph)
     tree = mst_result["core_roads"]
     mst_lines = []
     for a, b, _, _ in tree:
       if a in UPMIN_COORDS and b in UPMIN_COORDS:
-        i = edge_index.get((resolve(a), resolve(b))) or edge_index.get((resolve(b), resolve(a)))
+        ra, rb = resolve(a), resolve(b)
+        src, dst = a, b
+        i = directed_index.get((ra, rb))
+        if i is None:
+          i = directed_index.get((rb, ra))
+          src, dst = b, a
         if i is not None:
           e = all_edges[i]
-          tip = f"MST road {a} — {b} · {e.distance:.0f} m · {'Two-way' if e.bidirectional else 'One-way'}"
+          oneway = not e.bidirectional
+          if oneway:
+            tip = f"MST road {src} → {dst} · {e.distance:.0f} m · One-way"
+            mst_lines.append((road_path(src, dst), tip, True))
+          else:
+            tip = f"MST road {a} ↔ {b} · {e.distance:.0f} m · Two-way"
+            mst_lines.append((road_path(a, b), tip, False))
         else:
-          tip = f"MST road {a} — {b}"
-        mst_lines.append((road_path(a, b), tip))
+          mst_lines.append((road_path(a, b), f"MST road {a} — {b}", False))
     summary = f"Campus network · {len(tree)} roads · {mst_result['total_length']:.0f} m total"
 
   # ---------- LEFT PANEL (B): detour simulator ----------
@@ -729,24 +772,32 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
     if not closed & set(route_idxs):
       detour = {"status": "unaffected"}
     else:
-      new_path, new_total = dijkstra_excluding(all_edges, resolve, o_abbr, d_abbr, closed)
+      new_path, new_total = dijkstra_excluding(
+          all_edges, resolve, o_abbr, d_abbr, closed, ignore_oneway=walking
+      )
       baseline_coords = path_coords
       if new_path:
         delta = new_total - total
-        detour = {"status": "detour", "delta": delta, "total": new_total,
-                  "extra_min": _minutes(new_total, travel) - _minutes(total, travel)}
-        path_abbrs_new = new_path
+        detour = {
+            "status": "detour",
+            "delta": delta,
+            "total": new_total,
+            "extra_min": _minutes(new_total, travel) - _minutes(total, travel),
+        }
         path_coords = route_polyline(new_path)
-        path_segments = build_segments(new_path, edge_index, all_edges, node_by_abbr)
-        summary = (f"{o_abbr} → {d_abbr} · {new_total:.0f} m · +{delta:.0f} m detour · "
-                   f"about {_minutes(new_total, travel)} min by {travel}")
+        path_segments = build_segments(new_path, edge_index, all_edges, node_by_abbr, walking)
+        route_str = " → ".join(new_path)
+        summary = (
+            f"{route_str} · {new_total:.0f} m · +{delta:.0f} m detour · "
+            f"about {_minutes(new_total, travel)} min by {travel}"
+        )
       else:
         detour = {"status": "blocked"}
         path_coords = None
         summary = f"No alternative route from {o_abbr} to {d_abbr} while {bs}—{bd} is closed"
 
   if mode == MODE_SP and path_abbrs and path_segments is None and path_coords:
-    path_segments = build_segments(path_abbrs, edge_index, all_edges, node_by_abbr)
+    path_segments = build_segments(path_abbrs, edge_index, all_edges, node_by_abbr, walking)
 
   # ---------- LEFT PANEL (C): results, clicked node, graph info ----------
   if panel_open:
@@ -927,7 +978,6 @@ def main():
           ],
           default_desc=True,
       )
-
 
 if __name__ == "__main__":
   main()

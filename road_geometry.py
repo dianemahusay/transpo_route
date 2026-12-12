@@ -3,7 +3,7 @@
 Straight node-to-node lines look wrong on a map, so each edge is snapped to the real
 road using a free OpenStreetMap-based routing service (car profile, so it follows the
 road itself and goes AROUND roundabouts instead of through them). Results are cached
-in memory and in `road_geometry_cache_v3.json` next to this file, so the network is only
+in memory and in `road_geometry_cache_v5.json` next to this file, so the network is only
 needed the first time. If the service is unreachable or rate-limited, the edge is drawn
 straight for now and retried later (failures are never cached).
 """
@@ -19,7 +19,7 @@ try:
 except ImportError:  # pragma: no cover
   requests = None
 
-CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "road_geometry_cache_v3.json")
+CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "road_geometry_cache_v5.json")
 ROUTER_URL = (
     "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
     "{lon1},{lat1};{lon2},{lat2}?overview=full&geometries=geojson"
@@ -103,9 +103,9 @@ def _route(a, b):
 def _fetch(item):
   """item = (a, b, dataset_distance_m). -> ('ok', points) | ('straight', points) | ('error', None).
 
-  Routes both directions, then keeps the road shape whose length best matches the
-  distance stored on the graph edge. A shape far longer than the edge (e.g. a one-way
-  roundabout forcing a 3/4 lap) is rejected, so no fake loops are drawn."""
+  Routes both directions and keeps the shorter road shape. A shape far longer than the
+  edge itself (e.g. a one-way roundabout forcing a 3/4 lap) is rejected, so no fake
+  loops are drawn."""
   a, b, dist = item
   straight = [list(a), list(b)]
   if requests is None:
@@ -125,10 +125,12 @@ def _fetch(item):
     return "straight", straight  # genuinely no road between them
 
   direct = _haversine_m(a, b)
-  ref = float(dist) if dist and dist > 0 else max(direct, 1.0)
-  length, pts = min(options, key=lambda o: abs(math.log(max(o[0], 1.0) / ref)))
-  # Must look like the edge it represents: not a lap around a roundabout, not a different road
-  if length > max(1.8 * ref, ref + 40) or length > max(3 * direct, direct + 150):
+  length, pts = min(options, key=lambda o: o[0])
+  # Reference length = the larger of the straight line between the node coordinates and the
+  # distance stored on the edge. Long curvy roads (edge distance) and tiny ring arcs (coordinate
+  # distance) both pass; a lap around a one-way roundabout is far longer and is rejected.
+  ref = max(direct, float(dist) if dist else 0.0)
+  if length > max(1.8 * ref, ref + 40):
     return "straight", straight
   if _haversine_m(a, pts[0]) > 1:
     pts.insert(0, list(a))
