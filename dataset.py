@@ -74,11 +74,11 @@ EDGE_DATA = [
     # ADMIN CIRCULAR ROAD (COUNTERCLOCKWISE)
     ("E20", "ADMIN", "INT07", 20, False),
     ("E21", "INT06", "ADMIN", 40, False),
-    ("E22", "INT05", "INT07", 10, False),
+    ("E22", "INT05", "INT06", 10, False),
     ("E23", "INT07", "INT05", 23, False),
 
     # UNIVERSITY AVENUE CONNECTION
-    ("E24", "INT13", "INT06", 220, False),
+    ("E24", "INT13", "INT06", 220, True),
 
     # EBL ROAD CONNECTIONS
     ("E25", "INT16", "INT08", 50, True),
