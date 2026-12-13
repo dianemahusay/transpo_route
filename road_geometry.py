@@ -26,12 +26,15 @@ ROUTER_URL = (
 )
 HEADERS = {"User-Agent": "UPMin-Campus-Guide/1.0 (student data-structures project)"}
 RETRY_AFTER_FAIL_S = 45
+RETRY_AFTER_OFFLINE_S = 300   # no connection at all: do not stall the app again for 5 minutes
+OFFLINE = os.environ.get("UPMIN_OFFLINE") == "1"   # set to skip all network calls
 MAX_WORKERS = 2          # be polite to the free server
 REQUEST_PAUSE_S = 0.2
 
 _lock = threading.Lock()
 _memory = None
 _fail_until = 0.0
+_abort = threading.Event()   # set when the network is unreachable: stop the whole batch
 
 
 def _tup(c):
@@ -78,13 +81,18 @@ def _save():
 def _route(a, b):
   """One routing request. -> ('ok', points, metres) | ('noroute', None, None) | ('error', None, None)"""
   url = ROUTER_URL.format(lat1=a[0], lon1=a[1], lat2=b[0], lon2=b[1])
-  for attempt in range(3):
+  for attempt in range(2):
+    if _abort.is_set():
+      return "error", None, None
     try:
-      resp = requests.get(url, headers=HEADERS, timeout=10)
+      resp = requests.get(url, headers=HEADERS, timeout=6)
       if resp.status_code == 429 or resp.status_code >= 500:
         time.sleep(1.5 * (attempt + 1))
         continue
       data = resp.json()
+    except (requests.ConnectionError, requests.Timeout):
+      _abort.set()   # offline / blocked: fail fast instead of retrying every edge
+      return "error", None, None
     except Exception:
       time.sleep(1.0 * (attempt + 1))
       continue
@@ -140,7 +148,7 @@ def _fetch(item):
 
 
 def needs_fetch(pairs):
-  if time.time() < _fail_until:
+  if OFFLINE or time.time() < _fail_until:
     return False
   mem = _ensure_loaded()
   return any(_key(*_canon(a, b)) not in mem for a, b, *_ in pairs)
@@ -150,8 +158,9 @@ def load_geometries(pairs):
   """Fetch and cache geometry for every (coord_a, coord_b) not cached yet."""
   global _fail_until
   mem = _ensure_loaded()
-  if time.time() < _fail_until:
+  if OFFLINE or time.time() < _fail_until:
     return
+  _abort.clear()
   wanted = {}
   for a, b, *rest in pairs:
     ca, cb = _canon(a, b)
@@ -172,7 +181,7 @@ def load_geometries(pairs):
       mem[_key(*pair)] = pts
     changed = True
   if errors:
-    _fail_until = time.time() + RETRY_AFTER_FAIL_S
+    _fail_until = time.time() + (RETRY_AFTER_OFFLINE_S if _abort.is_set() else RETRY_AFTER_FAIL_S)
   if changed:
     _save()
 

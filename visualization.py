@@ -13,6 +13,7 @@ WHITE = "#ffffff"
 MST_COLOR = "#4a6fa5"   # muted slate blue
 BASELINE = "#7d8a86"    # greyed original route
 CLOSED = "#c0563b"      # terracotta for closures
+WALK_ONLY = "#b7791f"   # ochre: walkable against one-way traffic
 ORIGIN_PIN = "#2f7d5b"
 DEST_PIN = "#4a5a9b"
 
@@ -82,19 +83,31 @@ def create_route_map(
     baseline_coords=None,
     blocked_segment=None,
     draggable_pins=True,
+    origin_coords=None,
+    dest_coords=None,
+    origin_custom=False,
+    dest_custom=False,
+    legs=None,
+    walking=False,
 ):
   """
   nodes:          {label: (lat, lon)}
-  path_segments:  optional [{"coords": [a, b], "tooltip": str, "popup": str}, ...]
-  mst_edges:      [(coord_a, coord_b)] or [(coord_a, coord_b, tooltip_html)]
+  path_segments:  optional [{"coords": [...], "tooltip": str, "popup": str,
+                             "oneway": bool, "walk_only": bool}, ...]
+  mst_edges:      [(points, tooltip, oneway)]  (legacy: (coord_a, coord_b[, tooltip]))
   baseline_coords:optional original route, drawn faded when a detour is active
   blocked_segment:optional (polyline_points, tooltip) drawn as a closed road
   node_meta:      optional {label: {"name", "abbr", "type", "degree"}}
+  origin_coords / dest_coords:  free-pin positions (not on a node); label stays None
+  legs:           optional [{"coords": [pin, node], "tooltip": str}] on-foot legs to free pins
+  walking:        walking routes are drawn dotted; commute routes solid
   """
   node_meta = node_meta or {}
   style = TILE_STYLES.get(tiles, TILE_STYLES["Street"])
 
-  if nodes and origin in nodes:
+  if origin_coords:
+    center_coords = list(origin_coords)
+  elif nodes and origin in nodes:
     center_coords = list(nodes[origin])
   elif nodes:
     lats = [c[0] for c in nodes.values()]
@@ -111,7 +124,6 @@ def create_route_map(
   # Minimum Spanning Tree
   if mst_edges:
     for edge in mst_edges:
-      # (points, tooltip) with a road-following polyline, or legacy (a, b[, tooltip])
       oneway = False
       if isinstance(edge[0][0], (list, tuple)):
         points, tip = edge[0], (edge[1] if len(edge) > 1 else "MST Connection")
@@ -145,31 +157,39 @@ def create_route_map(
         dash_array="3, 9", tooltip=tip,
     ).add_to(m)
 
-  # Shortest path
+  # Shortest path: walking = dotted, commute = solid, walk-only stretches = ochre dashes
   fit = list(path_coords or []) + list(baseline_coords or [])
   if path_coords and len(path_coords) > 1:
     folium.PolyLine(locations=path_coords, color=WHITE, weight=11, opacity=0.95).add_to(m)
-    if path_segments:
-      for seg in path_segments:
-        line = folium.PolyLine(
-            locations=seg["coords"], color=ROUTE, weight=6, opacity=1,
-            tooltip=seg.get("tooltip"),
-            popup=folium.Popup(seg.get("popup", seg.get("tooltip", "")), max_width=240),
+    segments = path_segments or [{"coords": path_coords, "tooltip": "Shortest Path (Dijkstra)"}]
+    for seg in segments:
+      walk_only = seg.get("walk_only")
+      options = dict(
+          locations=seg["coords"], opacity=1,
+          tooltip=seg.get("tooltip"),
+          popup=folium.Popup(seg.get("popup", seg.get("tooltip", "")), max_width=260),
+      )
+      if walk_only:
+        options.update(color=WALK_ONLY, weight=6, dash_array="10, 8")
+      elif walking:
+        options.update(color=ROUTE, weight=7, dash_array="1, 11", line_cap="round")
+      else:
+        options.update(color=ROUTE, weight=6)
+      line = folium.PolyLine(**options).add_to(m)
+      if seg.get("oneway") and not walking:
+        PolyLineTextPath(
+            line, "    ►    ", repeat=True, offset=5,
+            attributes={"fill": WHITE, "font-size": "12", "font-weight": "bold"},
         ).add_to(m)
-        if seg.get("oneway"):
-          PolyLineTextPath(
-              line, "    ►    ", repeat=True, offset=5,
-              attributes={"fill": WHITE, "font-size": "12", "font-weight": "bold"},
-          ).add_to(m)
-    else:
-      folium.PolyLine(
-          locations=path_coords, color=ROUTE, weight=6, opacity=1,
-          tooltip="Shortest Path (Dijkstra)",
-      ).add_to(m)
-  if len(fit) > 1:
-    m.fit_bounds(fit, padding=(40, 40))
 
-  # Stops (origin / destination are drawn as draggable pins instead)
+  # On-foot legs between free pins and the road network
+  for leg in legs or []:
+    folium.PolyLine(
+        locations=leg["coords"], color=INK, weight=4, opacity=0.9,
+        dash_array="2, 8", line_cap="round", tooltip=leg.get("tooltip"),
+    ).add_to(m)
+
+  # Stops (origin / destination pins sitting on a node replace that node's square)
   for name, coords in nodes.items():
     if name == origin or name == destination:
       continue
@@ -192,19 +212,28 @@ def create_route_map(
         popup=folium.Popup(popup, max_width=260),
     ).add_to(m)
 
-  # Draggable origin / destination pins
-  for label, letter, color, prefix in (
-      (origin, "A", ORIGIN_PIN, "START PIN"),
-      (destination, "B", DEST_PIN, "END PIN"),
+  # Draggable origin / destination pins (on a node, or free anywhere)
+  pins = []
+  for label, pos, custom, letter, color, prefix in (
+      (origin, origin_coords, origin_custom, "A", ORIGIN_PIN, "START PIN"),
+      (destination, dest_coords, dest_custom, "B", DEST_PIN, "END PIN"),
   ):
-    if label and label in nodes:
-      marker = folium.Marker(
-          location=nodes[label], icon=_pin_icon(letter, color),
-          tooltip=f"{prefix} · {label} · drag to move" if draggable_pins else f"{prefix} · {label}",
-          draggable=draggable_pins,
-      )
-      marker.add_to(m)
-      if draggable_pins:
-        _DragEndAsClick(marker).add_to(m)
+    where = pos or (nodes.get(label) if label else None)
+    if where is None:
+      continue
+    pins.append(where)
+    name = "custom location" if custom else label
+    hint = " · drag to move" if draggable_pins else ""
+    marker = folium.Marker(
+        location=where, icon=_pin_icon(letter, color),
+        tooltip=f"{prefix} · {name}{hint}", draggable=draggable_pins,
+    )
+    marker.add_to(m)
+    if draggable_pins:
+      _DragEndAsClick(marker).add_to(m)
+
+  fit += [list(p) for p in pins]
+  if len(fit) > 1:
+    m.fit_bounds(fit, padding=(40, 40))
 
   return m
