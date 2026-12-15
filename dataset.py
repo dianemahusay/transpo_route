@@ -46,9 +46,6 @@ NODE_DATA = [
 # True  = Two-way road
 # False = One-way road
 
-# Edge ID, Source, Destination, Distance (m), Bidirectional
-# True  = Two-way road
-# False = One-way road
 
 EDGE_DATA = [
 
@@ -148,14 +145,12 @@ UPMIN_COORDS = {
     "INT13": (7.08680, 125.48435),       # Northeast corner of Sports Complex loop
     "INT14": (7.084766, 125.46947),      # Northwest corner of Sports Complex loop
     "INT15": (7.08628, 125.47223),       # South entrance to Sports Complex / DHK
-    "INT16": (7.084211, 125.48510),
-    "INT17": (7.08442, 125.47948)
+    "INT16": (7.084211, 125.48510),      # Junction near the EBL entrance
+    "INT17": (7.08442, 125.47948)        # Junction leading to CARIM
 }
 
 # CONSTRUCT THE GRAPH
 def build_graph(node_data=None, edge_data=None):
-
-
     graph = Graph()              # Initialize an empty graph
     errors = []                  # Store errors encountered during graph construction
 
