@@ -1,7 +1,6 @@
 from graph import Node, Edge, Graph
 
 # Node ID, Name, Abbreviation, Node Type
-
 NODE_DATA = [
     (0, "CSM", "CSM", "Building"),
     (1, "Administration Building", "ADMIN", "Building"),
@@ -36,11 +35,6 @@ NODE_DATA = [
 # Edge ID, Source, Destination, Distance (m), Bidirectional
 # True  = Two-way road
 # False = One-way road
-
-# Edge ID, Source, Destination, Distance (m), Bidirectional
-# True  = Two-way road
-# False = One-way road
-
 EDGE_DATA = [
 
     # SPORTS COMPLEX / DHK ROAD NETWORK
@@ -114,40 +108,41 @@ UPMIN_COORDS = {
     "EBL": (
         7.0840,
         125.4852,
-    ),  # Elias B. Lopez Dormitory Hall (south of Bagobo Rd)
+    ),  
     "KAL": (
         7.0849,
         125.4869,
     ),  # Kalimudan Covered Court (east, past Student Center Lane)
-    "CSM": (7.08355, 125.477580),  # College of Science & Math (further west)
-    "CARIM": (7.0845, 125.4793),  # Between CSM and University Ave / SOM
-    "CCOM": (7.0867, 125.4813),  # Cultural Complex (east of SOM along Univ Ave)
-    "SCOM": (7.0864, 125.47178),  # Sports Complex / DHK (northwest campus)
+    "CSM": (7.08355, 125.477580),        # College of Science & Math (further west)
+    "CARIM": (7.0845, 125.4793),        # Between CSM and University Ave / SOM
+    "CCOM": (7.0867, 125.4813),         # Cultural Complex (east of SOM along Univ Ave)
+    "SCOM": (7.0864, 125.47178),        # Sports Complex / DHK (northwest campus)
     # --- INTERSECTIONS (Snapped to the actual roads between those buildings) ---
-    "INT01": (7.0842, 125.485775),  # Bagobo Road north of EBL Dormitory
-    "INT02": (7.0842, 125.48658),  # Bagobo Rd & road heading south from Oblation
-    "INT03": (7.0849, 125.48668),  # Bagobo Rd & Student Center Lane (by Kalimudan)
-    "INT04": (7.08616, 125.486831),  # Student Center Lane & University Ave (east)
-    "INT05": (7.0859, 125.48557),  # South-east side of Oblation Circle
-    "INT06": (7.0861, 125.48528),  # North-east side of Oblation Circle
-    "INT07": (7.08556, 125.48539),  # West side of Oblation Circle (by ADMIN)
-    "INT08": (7.0843, 125.48394),  # Bagobo Rd south of Library
-    "INT09": (7.0844, 125.4801),  # University Ave south of SOM
-    "INT10": (7.0844, 125.4777),  # University Ave junction south of CSM
-    "INT11": (7.0846, 125.47223),  # Road heading north toward Sports Complex
-    "INT12": (7.08658, 125.48170),  # East side of Sports Complex loop
-    "INT13": (7.08680, 125.48435),  # Northeast corner of Sports Complex loop
-    "INT14": (7.084766, 125.46947),  # Northwest corner of Sports Complex loop
-    "INT15": (7.08628, 125.47223),  # South entrance to Sports Complex / DHK
+    "INT01": (7.0842, 125.485775),      # Bagobo Road north of EBL Dormitory
+    "INT02": (7.0842, 125.48658),        # Bagobo Rd & road heading south from Oblation
+    "INT03": (7.0849, 125.48668),        # Bagobo Rd & Student Center Lane (by Kalimudan)
+    "INT04": (7.08616, 125.486831),      # Student Center Lane & University Ave (east)
+    "INT05": (7.0859, 125.48557),        # South-east side of Oblation Circle
+    "INT06": (7.0861, 125.48528),        # North-east side of Oblation Circle
+    "INT07": (7.08556, 125.48539),       # West side of Oblation Circle (by ADMIN)
+    "INT08": (7.0843, 125.48394),        # Bagobo Rd south of Library
+    "INT09": (7.0844, 125.4801),         # University Ave south of SOM
+    "INT10": (7.0844, 125.4777),         # University Ave junction south of CSM
+    "INT11": (7.0846, 125.47223),        # Road heading north toward Sports Complex
+    "INT12": (7.08658, 125.48170),       # East side of Sports Complex loop
+    "INT13": (7.08680, 125.48435),       # Northeast corner of Sports Complex loop
+    "INT14": (7.084766, 125.46947),      # Northwest corner of Sports Complex loop
+    "INT15": (7.08628, 125.47223),       # South entrance to Sports Complex / DHK
     "INT16": (7.084211, 125.48510),
     "INT17": (7.08442, 125.47948)
 }
 
-# CONSTRUCT THE GRAPH
+# Build the campus road network using the node and edge datasets
 def build_graph(node_data=None, edge_data=None):
 
-    graph = Graph()
-    errors = []
+
+    graph = Graph()              # Initialize an empty graph
+    errors = []                  # Store errors encountered during graph construction
 
     # Use default datasets when none are provided
     if node_data is None:
@@ -168,6 +163,7 @@ def build_graph(node_data=None, edge_data=None):
                 (None, None)
             )
 
+            # Create a Node object with its attributes and coordinates
             node = Node(
                 node_id,
                 name,
@@ -178,14 +174,15 @@ def build_graph(node_data=None, edge_data=None):
             )
             graph.add_node(node)
             
+        # Record invalid node data without stopping graph construction
         except (ValueError, TypeError) as error:
             errors.append(f"Node {record}: {error}")
 
     # Dynamically create edges
     for record in edge_data:
         try:
-            edge = Edge(*record)
-            graph.add_edge(edge)
+            edge = Edge(*record)                 # Create an Edge object by unpacking the road attributes
+            graph.add_edge(edge)                 # Add the road connection to the graph
 
         except (ValueError, TypeError) as error:
             errors.append(f"Edge {record}: {error}")
