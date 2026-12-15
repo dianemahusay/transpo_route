@@ -3,21 +3,20 @@ from branca.element import MacroElement
 from folium.plugins import PolyLineTextPath
 from jinja2 import Template
 
-# Palette (calm, high-contrast)
-ACCENT = "#2f6f73"      # deep teal
-ROUTE = "#1f7a6d"       # forest/teal route highlight
-INK = "#1f2933"         # charcoal
-MIST = "#e8efe6"        # soft sage mist
-SAGE = "#a9c4a4"
+# Unique Palette: Midnight Slate, Burnt Sienna, Amber Gold, & Warm Sand
+ACCENT = "#b84a39"       # burnt sienna / terracotta primary accent
+ROUTE = "#1d6f8a"        # deep coastal teal-blue for active route highlight
+INK = "#232738"          # deep midnight ink
+MIST = "#efe8dc"         # warm sand mist
+SAGE = "#e3b23c"         # warm amber-gold highlight border
 WHITE = "#ffffff"
-MST_COLOR = "#4a6fa5"   # muted slate blue
-BASELINE = "#7d8a86"    # greyed original route
-CLOSED = "#c0563b"      # terracotta for closures
-WALK_ONLY = "#b7791f"   # ochre: walkable against one-way traffic
-ORIGIN_PIN = "#2f7d5b"
-DEST_PIN = "#4a5a9b"
+MST_COLOR = "#5c4d7d"    # muted plum-slate for MST network
+BASELINE = "#8d99ae"     # cool slate grey for original route before detour
+CLOSED = "#c1121f"       # crimson alert for closed roads
+WALK_ONLY = "#d97706"    # amber-ochre: walkable against one-way traffic
+ORIGIN_PIN = "#2a7b58"   # forest emerald for Pin A
+DEST_PIN = "#7b2cbf"     # royal violet for Pin B
 
-# Map style switcher (selected from the left panel so it survives reruns)
 TILE_STYLES = {
     "Street": {"tiles": "OpenStreetMap"},
     "Satellite": {
@@ -37,21 +36,22 @@ def _square_icon(size, fill, border):
 
 
 def _pin_icon(letter, color):
-  """Grab-style teardrop pin; the tip sits on the coordinate."""
+  """Teardrop pin; tip sits on the coordinate."""
   html = (
-      '<div style="position:relative;width:34px;height:44px;">'
+      '<div style="position:relative;width:34px;height:44px;display:block;pointer-events:auto;">'
       f'<div style="position:absolute;left:4px;top:2px;width:26px;height:26px;background:{color};'
-      'border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);'
-      'box-shadow:0 2px 6px rgba(0,0,0,.4);box-sizing:content-box;"></div>'
-      '<div style="position:absolute;left:4px;top:2px;width:32px;height:26px;display:flex;'
-      'align-items:center;justify-content:center;color:#fff;font:700 13px sans-serif;">'
+      'border:3px solid #ffffff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);'
+      'box-shadow:0 3px 8px rgba(0,0,0,.45);box-sizing:border-box;"></div>'
+      '<div style="position:absolute;left:4px;top:2px;width:26px;height:26px;display:flex;'
+      'align-items:center;justify-content:center;color:#ffffff;font:700 13px sans-serif;'
+      'text-shadow:0 1px 2px rgba(0,0,0,.5);">'
       f'{letter}</div></div>'
   )
   return folium.DivIcon(html=html, icon_size=(34, 44), icon_anchor=(17, 36))
 
 
 class _DragEndAsClick(MacroElement):
-  """When a pin is dropped, fire a 'click' on it at its new position so that
+  """When a pin is dropped, fire a 'click' on it at its new position so
   streamlit-folium reports it via last_object_clicked (+ tooltip)."""
 
   _template = Template(
@@ -90,18 +90,6 @@ def create_route_map(
     legs=None,
     walking=False,
 ):
-  """
-  nodes:          {label: (lat, lon)}
-  path_segments:  optional [{"coords": [...], "tooltip": str, "popup": str,
-                             "oneway": bool, "walk_only": bool}, ...]
-  mst_edges:      [(points, tooltip, oneway)]  (legacy: (coord_a, coord_b[, tooltip]))
-  baseline_coords:optional original route, drawn faded when a detour is active
-  blocked_segment:optional (polyline_points, tooltip) drawn as a closed road
-  node_meta:      optional {label: {"name", "abbr", "type", "degree"}}
-  origin_coords / dest_coords:  free-pin positions (not on a node); label stays None
-  legs:           optional [{"coords": [pin, node], "tooltip": str}] on-foot legs to free pins
-  walking:        walking routes are drawn dotted; commute routes solid
-  """
   node_meta = node_meta or {}
   style = TILE_STYLES.get(tiles, TILE_STYLES["Street"])
 
@@ -117,8 +105,11 @@ def create_route_map(
     center_coords = [7.0846, 125.4836]
 
   m = folium.Map(
-      location=center_coords, zoom_start=16, control_scale=True,
-      tiles=style["tiles"], attr=style.get("attr"),
+      location=center_coords,
+      zoom_start=16,
+      control_scale=True,
+      tiles=style["tiles"],
+      attr=style.get("attr"),
   )
 
   # Minimum Spanning Tree
@@ -132,40 +123,58 @@ def create_route_map(
         points = [edge[0], edge[1]]
         tip = edge[2] if len(edge) > 2 else "MST Connection"
       line = folium.PolyLine(
-          locations=points, color=MST_COLOR, weight=4,
-          dash_array="6, 6", opacity=0.9, tooltip=tip,
+          locations=points,
+          color=MST_COLOR,
+          weight=4,
+          dash_array="6, 6",
+          opacity=0.9,
+          tooltip=tip,
       ).add_to(m)
-      if oneway:  # arrows show the legal direction of travel
+      if oneway:
         PolyLineTextPath(
-            line, "      ►      ", repeat=True, offset=6,
+            line,
+            "      ►      ",
+            repeat=True,
+            offset=6,
             attributes={"fill": MST_COLOR, "font-size": "16", "font-weight": "bold"},
         ).add_to(m)
 
   # Original route, faded, when a detour replaces it
   if baseline_coords and len(baseline_coords) > 1:
     folium.PolyLine(
-        locations=baseline_coords, color=BASELINE, weight=5, opacity=0.9,
-        dash_array="4, 10", tooltip="Original shortest path (before closure)",
+        locations=baseline_coords,
+        color=BASELINE,
+        weight=5,
+        opacity=0.9,
+        dash_array="4, 10",
+        tooltip="Original shortest path (before closure)",
     ).add_to(m)
 
   # Closed road
   if blocked_segment:
-    points, tip = blocked_segment  # road-following polyline + tooltip
+    points, tip = blocked_segment
     folium.PolyLine(locations=points, color=WHITE, weight=12, opacity=0.95).add_to(m)
     folium.PolyLine(
-        locations=points, color=CLOSED, weight=7, opacity=1,
-        dash_array="3, 9", tooltip=tip,
+        locations=points,
+        color=CLOSED,
+        weight=7,
+        opacity=1,
+        dash_array="3, 9",
+        tooltip=tip,
     ).add_to(m)
 
-  # Shortest path: walking = dotted, commute = solid, walk-only stretches = ochre dashes
+  # Highlighted route up to pinned/node endpoints
   fit = list(path_coords or []) + list(baseline_coords or [])
   if path_coords and len(path_coords) > 1:
     folium.PolyLine(locations=path_coords, color=WHITE, weight=11, opacity=0.95).add_to(m)
     segments = path_segments or [{"coords": path_coords, "tooltip": "Shortest Path (Dijkstra)"}]
     for seg in segments:
+      if not seg.get("coords") or len(seg["coords"]) < 2:
+        continue
       walk_only = seg.get("walk_only")
       options = dict(
-          locations=seg["coords"], opacity=1,
+          locations=seg["coords"],
+          opacity=1,
           tooltip=seg.get("tooltip"),
           popup=folium.Popup(seg.get("popup", seg.get("tooltip", "")), max_width=260),
       )
@@ -178,18 +187,33 @@ def create_route_map(
       line = folium.PolyLine(**options).add_to(m)
       if seg.get("oneway") and not walking:
         PolyLineTextPath(
-            line, "    ►    ", repeat=True, offset=5,
+            line,
+            "    ►    ",
+            repeat=True,
+            offset=5,
             attributes={"fill": WHITE, "font-size": "12", "font-weight": "bold"},
         ).add_to(m)
 
-  # On-foot legs between free pins and the road network
+  # Connector segments from free pins to the snapped point on the highlighted route/road
   for leg in legs or []:
-    folium.PolyLine(
-        locations=leg["coords"], color=INK, weight=4, opacity=0.9,
-        dash_array="2, 8", line_cap="round", tooltip=leg.get("tooltip"),
-    ).add_to(m)
+    if leg.get("coords") and len(leg["coords"]) >= 2:
+      folium.PolyLine(
+          locations=leg["coords"],
+          color=WHITE,
+          weight=7,
+          opacity=0.9,
+      ).add_to(m)
+      folium.PolyLine(
+          locations=leg["coords"],
+          color=ACCENT,
+          weight=4,
+          opacity=0.95,
+          dash_array="4, 6",
+          line_cap="round",
+          tooltip=leg.get("tooltip"),
+      ).add_to(m)
 
-  # Stops (origin / destination pins sitting on a node replace that node's square)
+  # Stops (nodes)
   for name, coords in nodes.items():
     if name == origin or name == destination:
       continue
@@ -208,25 +232,30 @@ def create_route_map(
         "<i>Click the marker, then use the left panel to set it as Origin / Destination.</i>"
     )
     folium.Marker(
-        location=coords, icon=icon, tooltip=tip,
+        location=coords,
+        icon=icon,
+        tooltip=tip,
         popup=folium.Popup(popup, max_width=260),
     ).add_to(m)
 
-  # Draggable origin / destination pins (on a node, or free anywhere)
+  # Draggable origin / destination pins
   pins = []
   for label, pos, custom, letter, color, prefix in (
       (origin, origin_coords, origin_custom, "A", ORIGIN_PIN, "START PIN"),
       (destination, dest_coords, dest_custom, "B", DEST_PIN, "END PIN"),
   ):
-    where = pos or (nodes.get(label) if label else None)
+    where = pos if pos is not None else (nodes.get(label) if label else None)
     if where is None:
       continue
     pins.append(where)
-    name = "custom location" if custom else label
+    name = "custom pin" if custom else (label or "selected point")
     hint = " · drag to move" if draggable_pins else ""
     marker = folium.Marker(
-        location=where, icon=_pin_icon(letter, color),
-        tooltip=f"{prefix} · {name}{hint}", draggable=draggable_pins,
+        location=list(where),
+        icon=_pin_icon(letter, color),
+        tooltip=f"{prefix} · {name}{hint}",
+        draggable=draggable_pins,
+        z_index_offset=1000,
     )
     marker.add_to(m)
     if draggable_pins:

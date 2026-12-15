@@ -24,7 +24,7 @@ _MANUAL = {}  # (source_abbr, dest_abbr) -> full polyline, rebuilt on every run
 
 st.set_page_config(
     page_title="UPMin Campus Transportation Guide",
-    page_icon="🎓",
+    page_icon="🧭",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
@@ -35,15 +35,13 @@ NAV = [(PAGE_MAP, "nav_map"), (PAGE_NODES, "nav_nodes"), (PAGE_EDGES, "nav_edges
 
 TRAVEL_MODES = ["walking", "commute"]
 MODE_SP, MODE_MST = "shortest path", "campus network (mst)"
-WALK_KMH = 4.8        # Google Maps assumes about 3 mph for walking
-COMMUTE_KMH = 20.0    # campus vehicle speed: an assumption (Google has no fixed figure), tweak here
-SPEED_MPS = {"walking": WALK_KMH / 3.6, "commute": COMMUTE_KMH / 3.6}
-USE_MAP_LENGTH = True   # True: show the drawn road length (never shorter than the dataset distance)
-SNAP_BUILDING_M = 25    # a dragged pin dropped this close to a building snaps to it
-RING_CCW = ["INT07", "INT05", "INT06"]   # Oblation Circle nodes in counter-clockwise order
-RING_SPUR = "ADMIN"                       # building whose access road joins the circle
+WALK_MH = 4.8        # Google Maps assumes about 3 mph for walking
+COMMUTE_MH = 20.0    # campus vehicle speed assumption (m/h)
+SPEED_MPS = {"walking": WALK_MH / 3.6, "commute": COMMUTE_MH / 3.6}
+SNAP_BUILDING_M = 25  # a dragged pin dropped this close to a building snaps to it
+RING_CCW = ["INT07", "INT05", "INT06"]
+RING_SPUR = "ADMIN"
 PLACE_OFF = "off"
-PLACE_OPTS = {PLACE_OFF: None, "place A": "origin", "place B": "dest"}
 NO_CLOSURE = -1
 
 CSS = """
@@ -51,13 +49,13 @@ CSS = """
 @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Space+Mono:wght@400;700&display=swap');
 
 :root {
-  --accent: #2f6f73;      /* deep teal */
-  --header: #2b4a4f;      /* slate teal */
-  --ink: #1f2933;         /* charcoal */
-  --mist: #e8efe6;        /* soft sage mist */
-  --sage: #a9c4a4;
-  --card: #fbf9f4;        /* warm off-white */
-  --closed: #c0563b;      /* terracotta */
+  --accent: #b84a39;      /* burnt sienna */
+  --header: #232738;      /* midnight slate */
+  --ink: #232738;         /* deep slate ink */
+  --mist: #efe8dc;        /* warm sand mist */
+  --sage: #e3b23c;        /* amber gold accent */
+  --card: #fffdf9;        /* warm ivory card */
+  --closed: #c1121f;      /* crimson closure */
   --page-bg: __PAGE_BG__;
 }
 
@@ -79,9 +77,9 @@ CSS = """
 /* Outer grid background */
 .stApp {
   background:
-    linear-gradient(90deg, rgba(110,140,125,.22) 2px, transparent 2px) 0 0 / 49px 49px,
-    linear-gradient(0deg, rgba(110,140,125,.22) 2px, transparent 2px) 0 0 / 49px 49px,
-    linear-gradient(180deg, #dbe4de 0%, #f0ece3 100%);
+    linear-gradient(90deg, rgba(184,74,57,.12) 2px, transparent 2px) 0 0 / 49px 49px,
+    linear-gradient(0deg, rgba(184,74,57,.12) 2px, transparent 2px) 0 0 / 49px 49px,
+    linear-gradient(180deg, #e6ddd0 0%, #f5efe6 100%);
   background-attachment: fixed;
   font-family: 'Space Mono', monospace;
 }
@@ -89,7 +87,7 @@ CSS = """
   font-family: 'Space Mono', monospace;
 }
 
-/* Centered page column (wider for the side-by-side layout) */
+/* Centered page column */
 [data-testid="stMainBlockContainer"], .block-container {
   max-width: 1320px !important;
   padding: 0 0 24px 0 !important;
@@ -105,11 +103,12 @@ CSS = """
     var(--header);
   padding: 14px 32px !important;
   height: auto !important;
+  border-bottom: 4px solid var(--accent);
 }
 .st-key-header [data-testid="stMarkdownContainer"] { margin: 0 !important; padding: 0 !important; }
 .header-left { display: flex; align-items: center; width: 100%; }
 .brand {
-  background: var(--ink); color: #fff; font-weight: 700; font-size: 14px;
+  background: var(--accent); color: #fff; font-weight: 700; font-size: 14px;
   letter-spacing: .08em; padding: 10px 16px; display: flex; align-items: center;
   gap: 12px; text-transform: uppercase; white-space: nowrap; flex-shrink: 0;
 }
@@ -133,13 +132,13 @@ CSS = """
 }
 .st-key-header [data-testid="stPopover"] button svg { display: none !important; }
 [data-testid="stPopoverBody"] {
-  background: rgba(31,41,51,.96); border: 0; border-radius: 0; min-width: 290px;
+  background: rgba(35,39,56,.97); border: 2px solid var(--sage); border-radius: 0; min-width: 290px;
 }
 [data-testid="stPopoverBody"] button { background: transparent; border: 0; border-radius: 0; justify-content: flex-start; }
 [data-testid="stPopoverBody"] button p { color: #fff; font-weight: 700; letter-spacing: .06em; font-size: 15px; }
 .st-key-__ACTIVE_NAV__ button p { color: var(--sage) !important; }
 .header-graph-info {
-  border-top: 2px dashed rgba(232,239,230,.35);
+  border-top: 2px dashed rgba(239,232,220,.35);
   padding: 10px 8px 4px;
   color: var(--mist);
   font-size: 12px;
@@ -165,7 +164,7 @@ CSS = """
   font-size: 24px; letter-spacing: .04em;
 }
 
-/* Left panel (Google-Maps style) */
+/* Left panel */
 .st-key-panel { gap: .7rem; }
 .st-key-panel p, .st-key-panel label, .st-key-panel label p, .st-key-panel span,
 .st-key-panel summary, .st-key-panel li { color: var(--ink); }
@@ -180,8 +179,8 @@ CSS = """
   letter-spacing: .14em; text-transform: uppercase; color: var(--accent); margin: 2px 0 0;
   line-height: 1.8; padding-bottom: 10px; overflow: visible;
 }
-.ctl-note { font-size: 11px; color: var(--ink); opacity: .75; margin-top: 2px; }
-.ctl-divider { border-top: 2px dashed rgba(47,111,115,.35); margin: 10px 0 6px; }
+.ctl-note { font-size: 11px; color: var(--ink); opacity: .8; margin-top: 2px; }
+.ctl-divider { border-top: 2px dashed rgba(184,74,57,.35); margin: 10px 0 6px; }
 
 /* Radios rendered as clean pill buttons */
 .st-key-controls [data-testid="stRadio"] [role="radiogroup"] { gap: 6px !important; }
@@ -190,7 +189,6 @@ CSS = """
   padding: 5px 12px !important; margin: 0 !important; border-radius: 0 !important; cursor: pointer;
 }
 .st-key-controls [data-testid="stRadio"] label > *:not(:has(p)) { display: none !important; }
-/* newer Streamlit: the circle lives one level deeper, before the text */
 .st-key-controls [data-testid="stRadioOption"] > div > div:first-child:not([data-testid="stMarkdownContainer"]) {
   display: none !important;
 }
@@ -201,30 +199,28 @@ CSS = """
 .st-key-controls [data-testid="stRadio"] label:hover { background: var(--sage) !important; }
 .st-key-controls [data-testid="stRadio"] label:has(input:checked) { background: var(--accent) !important; }
 .st-key-controls [data-testid="stRadio"] label:has(input:checked) p { color: #fff !important; }
-.st-key-w_travel label, .st-key-w_tiles label, .st-key-w_place label { flex: 1; justify-content: center; }
+.st-key-w_travel label, .st-key-w_tiles label { flex: 1; justify-content: center; }
 .st-key-w_mode label { width: 100%; }
 
 /* Selects */
-.st-key-controls [data-baseweb="select"], .st-key-sel_block [data-baseweb="select"] {
+.st-key-controls [data-baseweb="select"] {
   width: 100% !important; max-width: 100% !important;
   background-color: var(--mist) !important; border-radius: 0 !important;
 }
-.st-key-controls [data-baseweb="select"] > div, .st-key-sel_block [data-baseweb="select"] > div {
+.st-key-controls [data-baseweb="select"] > div {
   background-color: var(--mist) !important; border: 2px solid var(--accent) !important;
   border-radius: 0 !important; min-height: 38px; width: 100% !important; overflow: hidden;
 }
-.st-key-controls [data-baseweb="select"] *, .st-key-sel_block [data-baseweb="select"] * {
+.st-key-controls [data-baseweb="select"] * {
   color: var(--ink) !important; -webkit-text-fill-color: var(--ink) !important;
   font-family: 'Pixelify Sans', monospace !important; font-weight: 700; font-size: 14px;
 }
-.st-key-controls [data-baseweb="select"] svg, .st-key-sel_block [data-baseweb="select"] svg {
-  fill: var(--ink) !important;
-}
-.st-key-controls [data-baseweb="select"] [value],
+.st-key-controls [data-baseweb="select"] svg { fill: var(--ink) !important; }
 .st-key-controls [data-baseweb="select"] div[class*="valueContainer"] > div {
   overflow: hidden !important; text-overflow: ellipsis !important; white-space: nowrap !important;
 }
-/* A / B badges that match the map pins */
+
+/* A / B badges matching pins */
 .st-key-sel_origin, .st-key-sel_dest {
   display: flex !important; flex-direction: row; align-items: center; gap: 10px;
   width: 100%; max-width: 100%;
@@ -234,11 +230,11 @@ CSS = """
   justify-content: center; color: #fff; font-family: 'Pixelify Sans', monospace;
   font-weight: 700; font-size: 15px;
 }
-.st-key-sel_origin::before { content: "A"; background: #2f7d5b; }
-.st-key-sel_dest::before { content: "B"; background: #4a5a9b; }
+.st-key-sel_origin::before { content: "A"; background: #2a7b58; }
+.st-key-sel_dest::before { content: "B"; background: #7b2cbf; }
 .st-key-sel_origin > div, .st-key-sel_dest > div { flex: 1; min-width: 0; max-width: 100%; }
 
-/* Expanders (detour simulator, graph info) */
+/* Expanders */
 [data-testid="stExpander"] {
   border: 2px solid var(--accent); border-radius: 0; background: var(--card);
 }
@@ -246,7 +242,7 @@ CSS = """
   font-family: 'Pixelify Sans', monospace !important; font-weight: 700; font-size: 16px;
 }
 
-/* Panel buttons (quick set origin / destination) */
+/* Quick set buttons */
 .st-key-qs_origin button, .st-key-qs_dest button {
   border-radius: 0; border: 2px solid var(--accent); background: var(--mist);
   min-height: 34px;
@@ -266,18 +262,8 @@ CSS = """
 }
 .node-info-card .mode-stage { margin-top: 6px; }
 .detour-card.bad { border-left-color: var(--closed); }
-.detour-card.ok { border-left-color: var(--accent); }
+.detour-card.ok { border-left-color: #2a7b58; }
 .detour-card .big { font-family: 'Pixelify Sans', monospace; font-size: 20px; }
-
-/* Graph information */
-.graph-info {
-  border-left: 5px dashed var(--accent); padding: 2px 0 2px 14px;
-  color: var(--ink); font-size: 12.5px; font-weight: 700; line-height: 1.55; letter-spacing: .04em;
-}
-.graph-info h4 {
-  font-family: 'Pixelify Sans', monospace; color: var(--accent);
-  font-size: 19px; margin: 0 0 2px; letter-spacing: .05em;
-}
 
 /* Panel toggle buttons */
 .st-key-close_panel button, .st-key-open_panel button {
@@ -299,7 +285,7 @@ CSS = """
 .st-key-mapframe { position: relative; gap: 0; border: 4px solid var(--ink); background: #d9d9d9; }
 .map-tab {
   position: absolute; top: 0; left: 0; z-index: 10; width: 120px; height: 34px;
-  background: var(--mist); border: 3px solid var(--accent); color: var(--ink);
+  background: var(--sage); border: 3px solid var(--ink); color: var(--ink);
   font-family: 'Pixelify Sans', monospace; font-weight: 700; font-size: 22px;
   line-height: 28px; text-align: center; box-sizing: border-box; pointer-events: none;
 }
@@ -325,7 +311,7 @@ CSS = """
 }
 .pixtable .num { text-align: center; }
 
-/* animation: the sprite travels the whole width of the stage */
+/* Animation stage */
 .mode-stage {
   width: 100%; height: 46px; margin-top: 10px;
   border-bottom: 3px dashed var(--ink);
@@ -339,7 +325,7 @@ CSS = """
 @keyframes drive-across { from { left: -50px; } to { left: 100%; } }
 @keyframes engine-rumble { 0%, 100% { bottom: 0px; } 50% { bottom: 2px; } }
 
-/* Route comparison card, legend, pin status, block buttons */
+/* Route comparison card, legend, block buttons */
 .route-card {
   background: var(--card); border-left: 6px solid var(--accent);
   padding: 8px 12px; color: var(--ink); font-size: 12.5px; font-weight: 700; line-height: 1.6;
@@ -347,28 +333,21 @@ CSS = """
 .route-card .rc-title { font-family: 'Pixelify Sans', monospace; font-size: 17px; margin-bottom: 2px; }
 .route-card .rc-row { display: flex; justify-content: space-between; gap: 8px; opacity: .6; }
 .route-card .rc-row.active { opacity: 1; color: var(--accent); }
-.route-card .rc-note { font-size: 10.5px; opacity: .75; margin-top: 4px; font-weight: 400; line-height: 1.4; }
+.route-card .rc-note { font-size: 10.5px; opacity: .78; margin-top: 4px; font-weight: 400; line-height: 1.4; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 11px; font-weight: 700; color: var(--ink); padding: 0 2px; }
-.legend i { display: inline-block; width: 24px; height: 0; vertical-align: middle; margin-right: 5px; border-top: 4px solid var(--accent); }
-.legend i.dotted { border-top: 4px dotted var(--accent); }
-.legend i.walkonly { border-top: 4px dashed #b7791f; }
-.legend i.foot { border-top: 3px dotted var(--ink); }
-.pin-status { font-size: 11.5px; font-weight: 700; color: var(--ink); line-height: 1.3; }
-.pin-status b {
-  display: inline-block; width: 18px; height: 18px; line-height: 18px; text-align: center;
-  background: var(--accent); color: #fff; margin-right: 6px; font-family: 'Pixelify Sans', monospace;
-}
+.legend i { display: inline-block; width: 24px; height: 0; vertical-align: middle; margin-right: 5px; border-top: 4px solid #1d6f8a; }
+.legend i.dotted { border-top: 4px dotted #1d6f8a; }
+.legend i.walkonly { border-top: 4px dashed #d97706; }
+.legend i.foot { border-top: 3px dashed #b84a39; }
 .st-key-blockbox { gap: .3rem !important; }
-[class*="st-key-blk_"] button, .st-key-unblock button, .st-key-clear_a button, .st-key-clear_b button {
+[class*="st-key-blk_"] button, .st-key-unblock button {
   border-radius: 0; border: 2px solid var(--closed); background: var(--card); min-height: 30px; padding: 2px 8px;
 }
-[class*="st-key-blk_"] button p, .st-key-unblock button p, .st-key-clear_a button p, .st-key-clear_b button p {
+[class*="st-key-blk_"] button p, .st-key-unblock button p {
   color: var(--ink); font-size: 11.5px; font-weight: 700;
 }
-[class*="st-key-blk_"] button:hover, .st-key-unblock button:hover { background: #f3d9cf; }
-.st-key-clear_a button, .st-key-clear_b button { border-color: var(--accent); }
+[class*="st-key-blk_"] button:hover, .st-key-unblock button:hover { background: #f8d7da; }
 
-/* Smaller screens */
 @media (max-width: 900px) {
   .st-key-body { padding: 12px 14px 0; }
   .st-key-header { padding: 10px 14px !important; }
@@ -379,35 +358,35 @@ CSS = """
 """
 
 PIN_SVG = (
-    '<svg width="24" height="30" viewBox="0 0 9 11" shape-rendering="crispEdges" fill="#cfe3cb">'
+    '<svg width="24" height="30" viewBox="0 0 9 11" shape-rendering="crispEdges" fill="#e3b23c">'
     '<path d="M2 0h5v1h1v1h1v4H8v1H7v1H6v1H5v1H4V9H3V8H2V7H1V6H0V2h1V1h1z"/>'
-    '<rect x="3" y="3" width="3" height="3" fill="#1f2933"/></svg>'
+    '<rect x="3" y="3" width="3" height="3" fill="#232738"/></svg>'
 )
 
 WALK_SVG = (
     '<svg class="sprite-walk" width="32" height="38" viewBox="0 0 12 14" shape-rendering="crispEdges">'
-    '<rect x="4" y="0" width="4" height="1" fill="#2f6f73"/>'
-    '<rect x="5" y="1" width="3" height="3" fill="#1f2933"/>'
-    '<rect x="3" y="5" width="2" height="4" fill="#1f2933"/>'
-    '<rect x="5" y="5" width="3" height="4" fill="#2f6f73"/>'
-    '<rect x="8" y="6" width="2" height="1" fill="#1f2933"/>'
-    '<rect x="9" y="7" width="1" height="1" fill="#1f2933"/>'
-    '<rect x="4" y="9" width="2" height="2" fill="#1f2933"/>'
-    '<rect x="3" y="11" width="2" height="2" fill="#1f2933"/>'
-    '<rect x="2" y="13" width="2" height="1" fill="#2f6f73"/>'
-    '<rect x="7" y="9" width="2" height="2" fill="#1f2933"/>'
-    '<rect x="8" y="11" width="2" height="2" fill="#1f2933"/>'
-    '<rect x="9" y="13" width="2" height="1" fill="#2f6f73"/>'
+    '<rect x="4" y="0" width="4" height="1" fill="#b84a39"/>'
+    '<rect x="5" y="1" width="3" height="3" fill="#232738"/>'
+    '<rect x="3" y="5" width="2" height="4" fill="#232738"/>'
+    '<rect x="5" y="5" width="3" height="4" fill="#b84a39"/>'
+    '<rect x="8" y="6" width="2" height="1" fill="#232738"/>'
+    '<rect x="9" y="7" width="1" height="1" fill="#232738"/>'
+    '<rect x="4" y="9" width="2" height="2" fill="#232738"/>'
+    '<rect x="3" y="11" width="2" height="2" fill="#232738"/>'
+    '<rect x="2" y="13" width="2" height="1" fill="#b84a39"/>'
+    '<rect x="7" y="9" width="2" height="2" fill="#232738"/>'
+    '<rect x="8" y="11" width="2" height="2" fill="#232738"/>'
+    '<rect x="9" y="13" width="2" height="1" fill="#b84a39"/>'
     '</svg>'
 )
 
 COMMUTE_SVG = (
     '<svg class="sprite-commute" width="42" height="26" viewBox="0 0 11 7" shape-rendering="crispEdges">'
-    '<rect x="1" y="1" width="8" height="2" fill="#1f2933"/>'
-    '<rect x="0" y="3" width="11" height="2" fill="#2f6f73"/>'
+    '<rect x="1" y="1" width="8" height="2" fill="#232738"/>'
+    '<rect x="0" y="3" width="11" height="2" fill="#b84a39"/>'
     '<rect x="8" y="2" width="2" height="1" fill="#ffffff"/>'
-    '<rect x="2" y="5" width="2" height="2" fill="#1f2933"/>'
-    '<rect x="7" y="5" width="2" height="2" fill="#1f2933"/>'
+    '<rect x="2" y="5" width="2" height="2" fill="#232738"/>'
+    '<rect x="7" y="5" width="2" height="2" fill="#232738"/>'
     '</svg>'
 )
 
@@ -424,8 +403,6 @@ def _saved(key, options, default):
 
 
 def _idx(widget_key, state_key, options, default):
-  """Pass `index` only when the widget has no state yet, so we can also set the
-  widget's value through st.session_state without Streamlit warnings."""
   if widget_key in st.session_state:
     return {}
   return {"index": _saved(state_key, options, default)}
@@ -444,12 +421,10 @@ def flip_sort(key):
 
 
 def clear_pin(kind):
-  """Remove the free pin of 'origin' | 'dest' (back to the dropdown building)."""
   st.session_state.pop("pin_" + kind, None)
 
 
 def set_endpoint(kind, abbr):
-  """Sync mirrored state AND the dropdown widget state, and drop any free pin."""
   ss = st.session_state
   ss[kind] = abbr
   ss["sel_origin" if kind == "origin" else "sel_dest"] = abbr
@@ -457,7 +432,6 @@ def set_endpoint(kind, abbr):
 
 
 def pick_node(kind, abbr, coords, is_building):
-  """'Set as origin/destination' from a clicked node. Intersections become free pins."""
   if is_building:
     set_endpoint(kind, abbr)
   else:
@@ -480,7 +454,6 @@ def haversine_m(a, b):
 
 
 def nearest_node(lat, lng, candidates):
-  """candidates: {abbr: (lat, lon)} -> abbr of the closest one (Haversine)."""
   return min(candidates, key=lambda a: haversine_m((lat, lng), candidates[a]))
 
 
@@ -489,11 +462,10 @@ def polyline_m(pts):
 
 
 def fmt_m(m):
-  return f"{m / 1000:.2f} km" if m >= 1000 else f"{m:.0f} m"
+  return f"{round(m)} m"
 
 
 def trip_minutes(road_m, foot_m, travel):
-  """Road part at the mode's speed + any off-road part (to a free pin) always on foot."""
   seconds = road_m / SPEED_MPS[travel] + foot_m / SPEED_MPS["walking"]
   return max(1, round(seconds / 60))
 
@@ -502,12 +474,73 @@ def trip_seconds(road_m, foot_m, travel):
   return road_m / SPEED_MPS[travel] + foot_m / SPEED_MPS["walking"]
 
 
+def closest_point_on_polyline(pt, poly):
+  """Return (closest_latlon, dist_m, seg_index, fraction_along_seg) for `pt` on `poly`."""
+  if not poly:
+    return tuple(pt), float("inf"), 0, 0.0
+  if len(poly) == 1:
+    return tuple(poly[0]), haversine_m(pt, poly[0]), 0, 0.0
+
+  lat0 = math.radians(pt[0])
+  ky = 110574.0
+  kx = 111320.0 * math.cos(lat0)
+
+  def to_xy(c):
+    return ((c[1] - pt[1]) * kx, (c[0] - pt[0]) * ky)
+
+  best_pt = tuple(poly[0])
+  best_d = haversine_m(pt, poly[0])
+  best_i = 0
+  best_t = 0.0
+
+  for i in range(len(poly) - 1):
+    a, b = poly[i], poly[i + 1]
+    ax, ay = to_xy(a)
+    bx, by = to_xy(b)
+    dx, dy = bx - ax, by - ay
+    denom = dx * dx + dy * dy
+    t = 0.0 if denom == 0 else max(0.0, min(1.0, -(ax * dx + ay * dy) / denom))
+    proj = (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+    d = haversine_m(pt, proj)
+    if d < best_d:
+      best_d = d
+      best_pt = proj
+      best_i = i
+      best_t = t
+
+  return best_pt, best_d, best_i, best_t
+
+
+def slice_polyline(poly, start_pt, end_pt):
+  """Extract sub-polyline from closest match to `start_pt` to closest match to `end_pt`."""
+  if not poly or len(poly) < 2:
+    return [list(start_pt), list(end_pt)]
+
+  _, _, i1, t1 = closest_point_on_polyline(start_pt, poly)
+  _, _, i2, t2 = closest_point_on_polyline(end_pt, poly)
+  p1 = (poly[i1][0] + t1 * (poly[i1 + 1][0] - poly[i1][0]),
+        poly[i1][1] + t1 * (poly[i1 + 1][1] - poly[i1][1]))
+  p2 = (poly[i2][0] + t2 * (poly[i2 + 1][0] - poly[i2][0]),
+        poly[i2][1] + t2 * (poly[i2 + 1][1] - poly[i2][1]))
+
+  pos1 = i1 + t1
+  pos2 = i2 + t2
+  if pos1 <= pos2:
+    mid = [list(c) for c in poly[i1 + 1 : i2 + 1]]
+    pts = [list(p1)] + mid + [list(p2)]
+  else:
+    mid = [list(c) for c in reversed(poly[i2 + 1 : i1 + 1])]
+    pts = [list(p1)] + mid + [list(p2)]
+
+  dedup = []
+  for c in pts:
+    if not dedup or haversine_m(dedup[-1], c) > 0.25:
+      dedup.append(c)
+  return dedup if len(dedup) >= 2 else [list(start_pt), list(end_pt)]
+
+
 # --- OBLATION CIRCLE (one-way ring) GEOMETRY ---
 def build_ring_polyline():
-  """The ring nodes lie on one circle. Fit that circle and return a function
-  polyline(src, dst) giving the COUNTER-CLOCKWISE arc for a one-way ring edge
-  (and the short spur to/from ADMIN), so only the part of the circle that is
-  really driven is drawn. Returns None if the coordinates are not available."""
   needed = RING_CCW + [RING_SPUR]
   if any(a not in UPMIN_COORDS for a in needed):
     return None
@@ -543,7 +576,7 @@ def build_ring_polyline():
     return [on_ring(a0 + span * i / (n - 1)) for i in range(n)]
 
   angles = {a: angle(UPMIN_COORDS[a]) for a in RING_CCW}
-  j_ang = angle(UPMIN_COORDS[RING_SPUR])  # where the ADMIN spur meets the ring
+  j_ang = angle(UPMIN_COORDS[RING_SPUR])
 
   def polyline(src, dst):
     if src in angles and dst in angles:
@@ -563,7 +596,7 @@ def build_ring_polyline():
   return polyline
 
 
-# --- DETOUR / ROAD-CLOSURE SIMULATOR (works on a copy; the graph is never mutated) ---
+# --- DETOUR / ROAD-CLOSURE SIMULATOR ---
 def make_resolver(all_nodes):
   table = {}
   for n in all_nodes:
@@ -573,7 +606,6 @@ def make_resolver(all_nodes):
 
 
 def build_edge_index(all_edges, resolve, ignore_oneway=False):
-  """(a, b) -> index of the shortest edge that can be travelled a -> b."""
   best = {}
   for i, e in enumerate(all_edges):
     s, d = resolve(e.source), resolve(e.destination)
@@ -585,8 +617,6 @@ def build_edge_index(all_edges, resolve, ignore_oneway=False):
 
 
 def dijkstra_excluding(all_edges, resolve, src, dst, closed, ignore_oneway=False):
-  """Dijkstra over the edge list, skipping edge indexes in `closed`.
-  Honours one-way edges unless ignore_oneway (pedestrians). Returns (path_abbrs, total) or ([], inf)."""
   adj = {}
   for i, e in enumerate(all_edges):
     if i in closed:
@@ -623,15 +653,12 @@ def route_edge_indexes(path, edge_index):
 
 
 def edges_between(all_edges, resolve, idx):
-  """Every edge joining the same two nodes as edge `idx` (closing a road closes both lanes)."""
   e = all_edges[idx]
   pair = frozenset((resolve(e.source), resolve(e.destination)))
   return {j for j, x in enumerate(all_edges) if frozenset((resolve(x.source), resolve(x.destination))) == pair}
 
 
 def road_path(a, b):
-  """Polyline following the real road between two node abbreviations.
-  Hand-drawn points / ring arcs win over the automatic road fitting."""
   pts = _MANUAL.get((a, b))
   if pts:
     return pts
@@ -642,17 +669,13 @@ def road_path(a, b):
 
 
 def seg_len_m(a, b, edge_index, all_edges):
-  """Length of one hop. Never shorter than the drawn road: some dataset distances are
-  smaller than the straight line between the node coordinates, which is impossible."""
+  """Return the route distance from the dataset edge weight in meters."""
   i = edge_index.get((a, b))
   listed = float(all_edges[i].distance) if i is not None else 0.0
-  if a not in UPMIN_COORDS or b not in UPMIN_COORDS:
-    return listed
-  return max(listed, polyline_m(road_path(a, b)))
+  return listed
 
 
 def route_polyline(path):
-  """Whole route as one road-following polyline."""
   pts = []
   for a, b in zip(path, path[1:]):
     if a in UPMIN_COORDS and b in UPMIN_COORDS:
@@ -671,7 +694,7 @@ def build_segments(path, edge_index, directed_index, all_edges, node_by_abbr, wa
     na = node_by_abbr[a].name if a in node_by_abbr else a
     nb = node_by_abbr[b].name if b in node_by_abbr else b
     i = edge_index.get((a, b))
-    walk_only = walking and (a, b) not in directed_index   # against one-way traffic
+    walk_only = walking and (a, b) not in directed_index
     oneway = False
     length = fmt_m(seg_len_m(a, b, edge_index, all_edges))
     if i is not None:
@@ -696,12 +719,51 @@ def build_segments(path, edge_index, directed_index, all_edges, node_by_abbr, wa
   return segs
 
 
+def snap_pin_to_road(pin_pt, all_coords, edge_index, all_edges):
+  """Find the closest point along any existing edge road polyline to `pin_pt`."""
+  best = None
+  for (u, v), e_idx in edge_index.items():
+    if u not in all_coords or v not in all_coords:
+      continue
+    poly = road_path(u, v)
+    proj, dist_to_pin, seg_i, t = closest_point_on_polyline(pin_pt, poly)
+    total_road_m = seg_len_m(u, v, edge_index, all_edges)
+    frac = 0.0
+    if len(poly) > 1:
+      poly_total = max(polyline_m(poly), 1e-6)
+      prefix_m = polyline_m(poly[: seg_i + 1])
+      seg_step_m = haversine_m(poly[seg_i], poly[seg_i + 1])
+      frac = max(0.0, min(1.0, (prefix_m + t * seg_step_m) / poly_total))
+    road_dist_m = total_road_m * frac
+    if best is None or dist_to_pin < best["pin_offset_m"]:
+      best = {
+          "snap_pt": proj,
+          "u": u,
+          "v": v,
+          "edge_idx": e_idx,
+          "road_dist_m": road_dist_m,
+          "total_road_m": total_road_m,
+          "pin_offset_m": dist_to_pin,
+          "poly": poly,
+      }
+
+  if best is None:
+    near = nearest_node(pin_pt[0], pin_pt[1], all_coords)
+    return {
+        "snap_pt": all_coords[near],
+        "u": near,
+        "v": near,
+        "edge_idx": None,
+        "road_dist_m": 0.0,
+        "total_road_m": 0.0,
+        "pin_offset_m": haversine_m(pin_pt, all_coords[near]),
+        "poly": [list(all_coords[near])],
+    }
+  return best
+
+
 # --- MAP EVENTS (drag / click) ---
 def handle_map_event(event, building_coords, abbr_set):
-  """- Map click while a 'place pin' mode is on  => free pin at that spot.
-  - Pin drag-drop => snaps to a building if dropped on/near one, otherwise stays a free pin.
-  - Node click    => remember it so the left panel can offer 'set as origin/destination'.
-  Signature guards make sure each event is handled exactly once (no rerun loops)."""
   if not event:
     return
   ss = st.session_state
@@ -734,7 +796,7 @@ def handle_map_event(event, building_coords, abbr_set):
       ss["_pending"] = {kind: near}
     else:
       ss["_pending_pin"] = {kind: (obj["lat"], obj["lng"])}
-    st.rerun()  # redraw so the pin settles even if nothing changed
+    st.rerun()
     return
 
   for found in re.findall(r"\(([^()]+)\)", tip):
@@ -775,55 +837,79 @@ def render_header(page, graph):
 
 
 def render_controls(options, all_coords):
-  """Control panel. Values are mirrored into session_state so they survive
-  the panel being collapsed (Streamlit drops state of widgets that aren't drawn)."""
   ss = st.session_state
 
   st.markdown('<div class="ctl-label">Travel by</div>', unsafe_allow_html=True)
   ss["travel"] = st.radio(
-      "Travel by", TRAVEL_MODES, key="w_travel", label_visibility="collapsed", horizontal=True,
+      "Travel by",
+      TRAVEL_MODES,
+      key="w_travel",
+      label_visibility="collapsed",
+      horizontal=True,
       **_idx("w_travel", "travel", TRAVEL_MODES, TRAVEL_MODES[0]),
   )
-  note = ("Walking ignores one-way rules." if ss["travel"] == "walking"
-          else "Commuting follows one-way roads.")
+  note = (
+      "Walking ignores one-way rules."
+      if ss["travel"] == "walking"
+      else "Commuting follows one-way roads."
+  )
   st.markdown(f'<div class="ctl-note">{note}</div>', unsafe_allow_html=True)
   st.markdown('<div class="ctl-divider"></div><div class="ctl-label">View</div>', unsafe_allow_html=True)
   ss["mode"] = st.radio(
-      "View mode", [MODE_SP, MODE_MST], key="w_mode", label_visibility="collapsed",
+      "View mode",
+      [MODE_SP, MODE_MST],
+      key="w_mode",
+      label_visibility="collapsed",
       **_idx("w_mode", "mode", [MODE_SP, MODE_MST], MODE_SP),
   )
   if ss["mode"] == MODE_SP:
     st.markdown('<div class="ctl-divider"></div><div class="ctl-label">Route</div>', unsafe_allow_html=True)
     ss["origin"] = st.selectbox(
-        "Origin", options, key="sel_origin", label_visibility="collapsed",
-        on_change=clear_pin, args=("origin",),
+        "Origin",
+        options,
+        key="sel_origin",
+        label_visibility="collapsed",
+        on_change=clear_pin,
+        args=("origin",),
         **_idx("sel_origin", "origin", options, options[0]),
     )
     ss["dest"] = st.selectbox(
-        "Destination", options, key="sel_dest", label_visibility="collapsed",
-        on_change=clear_pin, args=("dest",),
+        "Destination",
+        options,
+        key="sel_dest",
+        label_visibility="collapsed",
+        on_change=clear_pin,
+        args=("dest",),
         **_idx("sel_dest", "dest", options, options[min(1, len(options) - 1)]),
     )
-    
+
   st.markdown('<div class="ctl-divider"></div><div class="ctl-label">Map style</div>', unsafe_allow_html=True)
   ss["tiles"] = st.radio(
-      "Map style", list(TILE_STYLES), horizontal=True, key="w_tiles", label_visibility="collapsed",
+      "Map style",
+      list(TILE_STYLES),
+      horizontal=True,
+      key="w_tiles",
+      label_visibility="collapsed",
       **_idx("w_tiles", "tiles", list(TILE_STYLES), "Street"),
   )
 
+
 def legend_html(walking, has_pin):
   items = ['<span><i class="walkonly"></i>walk-only (against one-way)</span>'] if walking else []
-  items.insert(0, '<span><i class="dotted"></i>walking route</span>' if walking
-               else '<span><i class="solid"></i>commute route (legal roads)</span>')
+  items.insert(
+      0,
+      '<span><i class="dotted"></i>walking route</span>'
+      if walking
+      else '<span><i class="solid"></i>commute route (legal roads)</span>',
+  )
   if has_pin:
-    items.append('<span><i class="foot"></i>on foot to pin</span>')
+    items.append('<span><i class="foot"></i>pin link</span>')
   return '<div class="legend">' + "".join(items) + "</div>"
 
 
 def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_nodes, node_types):
   ss = st.session_state
 
-  # Apply pending updates BEFORE any widget is created this run
   for kind, abbr in ss.pop("_pending", {}).items():
     set_endpoint(kind, abbr)
   for kind, pt in ss.pop("_pending_pin", {}).items():
@@ -836,24 +922,31 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
   node_by_abbr = {n.abbreviation: n for n in all_nodes}
   label_of = {n.abbreviation: f"{n.name} ({n.abbreviation})" for n in all_nodes}
   resolve = make_resolver(all_nodes)
-  directed_index = build_edge_index(all_edges, resolve)                   # respects one-way edges
-  walk_index = build_edge_index(all_edges, resolve, ignore_oneway=True)   # pedestrians
+  directed_index = build_edge_index(all_edges, resolve)
+  walk_index = build_edge_index(all_edges, resolve, ignore_oneway=True)
   all_coords = {a: UPMIN_COORDS[a] for a in node_by_abbr if a in UPMIN_COORDS}
   building_coords = {a: all_coords[a] for a in options if a in all_coords}
 
   degree = {}
+  incident_dist_m = {}
   for e in all_edges:
-    for end in (resolve(e.source), resolve(e.destination)):
+    s, d = resolve(e.source), resolve(e.destination)
+    dist_val = seg_len_m(s, d, directed_index, all_edges)
+    for end in (s, d):
       degree[end] = degree.get(end, 0) + 1
+      incident_dist_m[end] = incident_dist_m.get(end, 0.0) + dist_val
+
   node_meta = {
       label_of[n.abbreviation]: {
-          "name": n.name, "abbr": n.abbreviation, "type": n.node_type,
+          "name": n.name,
+          "abbr": n.abbreviation,
+          "type": n.node_type,
           "degree": degree.get(n.abbreviation, 0),
       }
-      for n in all_nodes if n.abbreviation in UPMIN_COORDS
+      for n in all_nodes
+      if n.abbreviation in UPMIN_COORDS
   }
 
-  # Road shapes: hand-drawn points (dataset.ROAD_GEOMETRY) > computed ring arcs > fitted to the road
   _MANUAL.clear()
   ring = build_ring_polyline()
   for e in all_edges:
@@ -872,7 +965,7 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
   for e in all_edges:
     sa, da = resolve(e.source), resolve(e.destination)
     if (sa, da) in _MANUAL:
-      continue  # drawn by hand / computed, no need to ask the router
+      continue
     if sa in UPMIN_COORDS and da in UPMIN_COORDS:
       edge_pairs.append((UPMIN_COORDS[sa], UPMIN_COORDS[da], float(e.distance)))
   if road_geometry.needs_fetch(edge_pairs):
@@ -885,7 +978,6 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
     c_btn, c_map = st.columns([0.45, 9.55], gap="small")
     c_panel = None
 
-  # ---------- LEFT PANEL: top information, route details, then controls ----------
   if panel_open:
     with c_panel:
       panel = st.container(key="panel")
@@ -913,14 +1005,19 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
           '<div class="node-info-heading">NODE INFORMATION</div>',
           unsafe_allow_html=True,
       )
-      c_close.button(":material/chevron_left:", key="close_panel", on_click=toggle_panel,
-                     use_container_width=True)
+      c_close.button(
+          ":material/chevron_left:",
+          key="close_panel",
+          on_click=toggle_panel,
+          use_container_width=True,
+      )
       if clicked in node_by_abbr:
         n = node_by_abbr[clicked]
+        inc_m = incident_dist_m.get(clicked, 0.0)
         node_detail = (
             f'<b>{escape(n.name)}</b><br>'
             f'{escape(n.abbreviation)} · {escape(str(n.node_type))} · '
-            f'{degree.get(clicked, 0)} connected roads'
+            f'{degree.get(clicked, 0)} roads ({fmt_m(inc_m)} linked)'
         )
       else:
         node_detail = "Click a node on the map to see its details."
@@ -932,20 +1029,32 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
       if clicked in node_by_abbr and clicked in all_coords:
         is_b = clicked in options
         b1, b2 = st.columns(2)
-        b1.button("Set as origin", key="qs_origin", on_click=pick_node,
-                  args=("origin", clicked, all_coords[clicked], is_b), use_container_width=True)
-        b2.button("Set as destination", key="qs_dest", on_click=pick_node,
-                  args=("dest", clicked, all_coords[clicked], is_b), use_container_width=True)
+        b1.button(
+            "Set as origin",
+            key="qs_origin",
+            on_click=pick_node,
+            args=("origin", clicked, all_coords[clicked], is_b),
+            use_container_width=True,
+        )
+        b2.button(
+            "Set as destination",
+            key="qs_dest",
+            on_click=pick_node,
+            args=("dest", clicked, all_coords[clicked], is_b),
+            use_container_width=True,
+        )
         if not is_b:
           st.caption("Intersections are placed as free pins.")
 
-  # ---------- ROUTE SOLVER (never mutates `graph`) ----------
-  def solve(walk, src, dst, closed=frozenset()):
+  # ---------- ROUTE SOLVER WITH NON-NODE PIN SNAPPING ----------
+  def solve_graph_path(walk, src, dst, closed=frozenset()):
     eidx = walk_index if walk else directed_index
+    if src == dst:
+      return {"path": [src], "graph_m": 0.0, "map_m": 0.0, "walk": walk, "eidx": eidx}
     if not closed and not walk:
-      path, graph_m = dijkstra(graph, src, dst)          # your Dijkstra, untouched
+      path, graph_m = dijkstra(graph, src, dst)
       if path and any((a, b) not in directed_index for a, b in zip(path, path[1:])):
-        path, graph_m = dijkstra_excluding(all_edges, resolve, src, dst, set())  # one-way safety net
+        path, graph_m = dijkstra_excluding(all_edges, resolve, src, dst, set())
     else:
       path, graph_m = dijkstra_excluding(all_edges, resolve, src, dst, set(closed), ignore_oneway=walk)
     if not path:
@@ -953,17 +1062,134 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
     map_m = sum(seg_len_m(a, b, eidx, all_edges) for a, b in zip(path, path[1:]))
     return {"path": path, "graph_m": graph_m, "map_m": map_m, "walk": walk, "eidx": eidx}
 
-  def shown(r):
-    return r["map_m"] if USE_MAP_LENGTH else r["graph_m"]
-
-  def endpoint(kind, default):
+  def resolve_endpoint(kind, default, eidx):
     pin = ss.get("pin_" + kind)
     if pin:
-      node = nearest_node(pin[0], pin[1], all_coords)
-      return {"abbr": node, "coords": tuple(pin), "custom": True,
-              "foot_m": haversine_m(pin, all_coords[node])}
+      snap = snap_pin_to_road(pin, all_coords, eidx, all_edges)
+      near_u_m = haversine_m(snap["snap_pt"], all_coords.get(snap["u"], snap["snap_pt"]))
+      near_v_m = haversine_m(snap["snap_pt"], all_coords.get(snap["v"], snap["snap_pt"]))
+      if near_u_m <= 5.0:
+        anchor = snap["u"]
+        anchor_extra_m = 0.0
+      elif near_v_m <= 5.0:
+        anchor = snap["v"]
+        anchor_extra_m = 0.0
+      else:
+        anchor = snap["v"] if kind == "origin" else snap["u"]
+        anchor_extra_m = (
+            max(0.0, snap["total_road_m"] - snap["road_dist_m"])
+            if kind == "origin"
+            else max(0.0, snap["road_dist_m"])
+        )
+      return {
+          "abbr": anchor,
+          "coords": tuple(pin),
+          "snap_pt": snap["snap_pt"],
+          "snap": snap,
+          "custom": True,
+          "road_m": anchor_extra_m,
+          "pin_m": snap["pin_offset_m"],
+      }
     abbr = campus_index.find_node(ss.get(kind, default)).abbreviation
-    return {"abbr": abbr, "coords": all_coords.get(abbr), "custom": False, "foot_m": 0.0}
+    pt = all_coords.get(abbr)
+    return {
+        "abbr": abbr,
+        "coords": pt,
+        "snap_pt": pt,
+        "snap": None,
+        "custom": False,
+        "road_m": 0.0,
+        "pin_m": 0.0,
+    }
+
+  def solve_full(walk, closed=frozenset()):
+    eidx = walk_index if walk else directed_index
+    o_ep = resolve_endpoint("origin", options[0], eidx)
+    d_ep = resolve_endpoint("dest", options[min(1, len(options) - 1)], eidx)
+
+    if (
+        o_ep["custom"]
+        and d_ep["custom"]
+        and o_ep["snap"]
+        and d_ep["snap"]
+        and o_ep["snap"]["edge_idx"] == d_ep["snap"]["edge_idx"]
+        and o_ep["snap"]["edge_idx"] is not None
+        and o_ep["snap"]["edge_idx"] not in closed
+    ):
+      sp = o_ep["snap"]
+      direct_seg_m = abs(d_ep["snap"]["road_dist_m"] - sp["road_dist_m"])
+      sub_pts = slice_polyline(sp["poly"], o_ep["snap_pt"], d_ep["snap_pt"])
+      return {
+          "ok": True,
+          "o_ep": o_ep,
+          "d_ep": d_ep,
+          "core": None,
+          "road_m": direct_seg_m,
+          "pin_m": o_ep["pin_m"] + d_ep["pin_m"],
+          "coords": sub_pts,
+          "segments": [
+              {
+                  "coords": sub_pts,
+                  "oneway": False,
+                  "walk_only": False,
+                  "tooltip": f"Pinned stretch · {fmt_m(direct_seg_m)}",
+                  "popup": f"<b>Pinned Route Stretch</b><br>{fmt_m(direct_seg_m)}",
+              }
+          ],
+      }
+
+    core = solve_graph_path(walk, o_ep["abbr"], d_ep["abbr"], closed=closed)
+    if not core:
+      return None
+
+    coords = []
+    segments = []
+    extra_road_m = o_ep["road_m"] + d_ep["road_m"]
+
+    if o_ep["custom"] and o_ep["road_m"] > 0.5 and o_ep["snap"]:
+      pre_pts = slice_polyline(o_ep["snap"]["poly"], o_ep["snap_pt"], all_coords[o_ep["abbr"]])
+      coords.extend(pre_pts)
+      segments.append({
+          "coords": pre_pts,
+          "oneway": False,
+          "walk_only": False,
+          "tooltip": f"Pin A road stretch · {fmt_m(o_ep['road_m'])}",
+          "popup": f"<b>Pin A → {escape(o_ep['abbr'])}</b><br>{fmt_m(o_ep['road_m'])}",
+      })
+
+    if len(core["path"]) > 1:
+      core_pts = route_polyline(core["path"])
+      core_segs = build_segments(core["path"], core["eidx"], directed_index, all_edges, node_by_abbr, walk)
+      for c in core_pts:
+        if not coords or haversine_m(coords[-1], c) > 0.25:
+          coords.append(c)
+      segments.extend(core_segs)
+    elif not coords and o_ep["snap_pt"]:
+      coords.append(list(o_ep["snap_pt"]))
+
+    if d_ep["custom"] and d_ep["road_m"] > 0.5 and d_ep["snap"]:
+      suf_pts = slice_polyline(d_ep["snap"]["poly"], all_coords[d_ep["abbr"]], d_ep["snap_pt"])
+      for c in suf_pts:
+        if not coords or haversine_m(coords[-1], c) > 0.25:
+          coords.append(c)
+      segments.append({
+          "coords": suf_pts,
+          "oneway": False,
+          "walk_only": False,
+          "tooltip": f"Pin B road stretch · {fmt_m(d_ep['road_m'])}",
+          "popup": f"<b>{escape(d_ep['abbr'])} → Pin B</b><br>{fmt_m(d_ep['road_m'])}",
+      })
+
+    return {
+        "ok": True,
+        "o_ep": o_ep,
+        "d_ep": d_ep,
+        "core": core,
+        "road_m": core["graph_m"] + extra_road_m,
+        "pin_m": o_ep["pin_m"] + d_ep["pin_m"],
+        "coords": coords if len(coords) >= 2 else None,
+        "segments": segments,
+    }
 
   # ---------- ROUTE COMPUTATION ----------
   origin_label = dest_label = None
@@ -973,33 +1199,37 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
   path_coords = mst_lines = path_segments = None
   summary = ""
   base = route = None
-  o = d = None
-  o_abbr = d_abbr = None
   route_idxs = []
   foot_m = 0.0
+  o_abbr = ss.get("origin", options[0])
+  d_abbr = ss.get("dest", options[min(1, len(options) - 1)])
 
   if mode == MODE_SP:
-    o = endpoint("origin", options[0])
-    d = endpoint("dest", options[min(1, len(options) - 1)])
-    o_abbr, d_abbr = o["abbr"], d["abbr"]
-    foot_m = o["foot_m"] + d["foot_m"]
-    origin_custom, dest_custom = o["custom"], d["custom"]
-    origin_label = None if o["custom"] else label_of.get(o_abbr)
-    dest_label = None if d["custom"] else label_of.get(d_abbr)
-    origin_coords = o["coords"] if o["custom"] else None
-    dest_coords = d["coords"] if d["custom"] else None
-    for pt, side in ((o, "start"), (d, "end")):
-      if pt["custom"] and pt["foot_m"] >= 1:
-        legs.append({"coords": [pt["coords"], all_coords[pt["abbr"]]],
-                     "tooltip": f"On foot · {pt['foot_m']:.0f} m to {pt['abbr']} ({side} of trip)"})
-    base = route = solve(walking, o_abbr, d_abbr)
+    o_ep = resolve_endpoint("origin", options[0], edge_index)
+    d_ep = resolve_endpoint("dest", options[min(1, len(options) - 1)], edge_index)
+    o_abbr, d_abbr = o_ep["abbr"], d_ep["abbr"]
+    origin_custom, dest_custom = o_ep["custom"], d_ep["custom"]
+    origin_label = None if o_ep["custom"] else label_of.get(o_abbr)
+    dest_label = None if d_ep["custom"] else label_of.get(d_abbr)
+    origin_coords = o_ep["coords"]
+    dest_coords = d_ep["coords"]
+
+    base = route = solve_full(walking)
     if base:
-      route_idxs = route_edge_indexes(base["path"], edge_index)
-      path_coords = route_polyline(base["path"])
+      foot_m = base["pin_m"]
+      if base["core"]:
+        route_idxs = route_edge_indexes(base["core"]["path"], edge_index)
+      for ep, side in ((base["o_ep"], "Pin A"), (base["d_ep"], "Pin B")):
+        if ep["custom"] and ep["pin_m"] >= 1.0:
+          legs.append({
+              "coords": [list(ep["coords"]), list(ep["snap_pt"])],
+              "tooltip": f"{side} offset · {fmt_m(ep['pin_m'])} to road",
+          })
   else:
     mst_result = build_road_network_mst(graph)
     tree = mst_result["core_roads"]
     mst_lines = []
+    mst_total_m = 0.0
     for a, b, _, _ in tree:
       if a in UPMIN_COORDS and b in UPMIN_COORDS:
         ra, rb = resolve(a), resolve(b)
@@ -1008,34 +1238,39 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
         if i is None:
           i = directed_index.get((rb, ra))
           src, dst = b, a
+        d_m = seg_len_m(src, dst, directed_index, all_edges)
+        mst_total_m += d_m
         if i is not None:
           e = all_edges[i]
           if not e.bidirectional:
-            tip = f"MST road {src} → {dst} · {e.distance:.0f} m · One-way"
+            tip = f"MST road {src} → {dst} · {fmt_m(d_m)} · One-way"
             mst_lines.append((road_path(src, dst), tip, True))
           else:
-            tip = f"MST road {a} ↔ {b} · {e.distance:.0f} m · Two-way"
+            tip = f"MST road {a} ↔ {b} · {fmt_m(d_m)} · Two-way"
             mst_lines.append((road_path(a, b), tip, False))
         else:
-          mst_lines.append((road_path(a, b), f"MST road {a} — {b}", False))
-    summary = f"Campus network · {len(tree)} roads · {mst_result['total_length']:.0f} m total"
+          mst_lines.append((road_path(a, b), f"MST road {a} — {b} · {fmt_m(d_m)}", False))
+    summary = f"Campus network · {len(tree)} roads · {fmt_m(mst_total_m)} total"
 
   # ---------- LEFT PANEL (B): route card + detour simulator ----------
   detour_result_slot = None
   if panel_open and mode == MODE_SP:
     with route_info_slot.container():
-      # Both modes side by side, so the walking / commute difference is visible at a glance
       rows = []
       for key in TRAVEL_MODES:
-        r = solve(key == "walking", o_abbr, d_abbr)
+        r = solve_full(key == "walking")
         if r:
-          tot = shown(r) + foot_m
-          rows.append((key, f"{fmt_m(tot)} · {trip_minutes(shown(r), foot_m, key)} min"))
+          tot_m = r["road_m"] + r["pin_m"]
+          rows.append((key, f"{fmt_m(tot_m)} · {trip_minutes(r['road_m'], r['pin_m'], key)} min"))
         else:
           rows.append((key, "no route"))
-      note = (f"Speeds: walking {WALK_KMH:g} km/h (Google Maps pace), commute {COMMUTE_KMH:g} km/h."
-              + (f" Dijkstra graph distance: {base['graph_m']:.0f} m." if base else ""))
-      parts = [f'<div class="route-card"><div class="rc-title">{escape(o_abbr)} → {escape(d_abbr)}</div>']
+      title_a = "Pin A" if origin_custom else o_abbr
+      title_b = "Pin B" if dest_custom else d_abbr
+      note = (
+          f"Speeds: walking {WALK_MH:g} m/h, commute {COMMUTE_MH:g} m/h."
+          + (f" Road distance: {fmt_m(base['road_m'])}." if base else "")
+      )
+      parts = [f'<div class="route-card"><div class="rc-title">{escape(title_a)} → {escape(title_b)}</div>']
       for key, text in rows:
         cls = "rc-row active" if key == travel else "rc-row"
         parts.append(f'<div class="{cls}"><span>{key}</span><span>{text}</span></div>')
@@ -1048,34 +1283,44 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
           return "None (normal routing)"
         e = all_edges[i]
         s, dd = resolve(e.source), resolve(e.destination)
+        d_m = seg_len_m(s, dd, directed_index, all_edges)
         star = "★ " if i in route_idxs else ""
-        return f"{star}{e.id}: {s} {'↔' if e.bidirectional else '→'} {dd} · {e.distance:.0f} m"
+        return f"{star}{e.id}: {s} {'↔' if e.bidirectional else '→'} {dd} · {fmt_m(d_m)}"
 
       on_route = list(dict.fromkeys(route_idxs))
       others = [i for i in range(len(all_edges)) if i not in on_route]
       block_options = [NO_CLOSURE] + on_route + others
-      with st.expander("Detour simulator · block a road",
-                       expanded=ss.get("blocked", NO_CLOSURE) != NO_CLOSURE):
-        st.caption("Closes a road on a temporary copy of the graph, then re-runs Dijkstra "
-                   "to compare the new route with the normal one.")
+      with st.expander(
+          "Detour simulator · block a road",
+          expanded=ss.get("blocked", NO_CLOSURE) != NO_CLOSURE,
+      ):
+        st.caption(
+            "Closes a road on a temporary copy of the graph, then re-runs Dijkstra "
+            "to compare the new route with the normal one."
+        )
         if on_route:
           st.markdown('<div class="ctl-note">Block a road on your current route:</div>', unsafe_allow_html=True)
           with st.container(key="blockbox"):
             for i in on_route:
               e = all_edges[i]
+              s, dd = resolve(e.source), resolve(e.destination)
+              d_m = seg_len_m(s, dd, directed_index, all_edges)
               st.button(
-                  f"Block {e.id} · {resolve(e.source)} {'↔' if e.bidirectional else '→'} {resolve(e.destination)}"
-                  f" · {e.distance:.0f} m",
-                  key=f"blk_{i}", on_click=set_block, args=(i,), use_container_width=True,
+                  f"Block {e.id} · {s} {'↔' if e.bidirectional else '→'} {dd} · {fmt_m(d_m)}",
+                  key=f"blk_{i}",
+                  on_click=set_block,
+                  args=(i,),
+                  use_container_width=True,
               )
         ss["blocked"] = st.selectbox(
-            "Or pick any road (★ = on the current route)", block_options,
-            format_func=edge_label, key="sel_block",
+            "Or pick any road (★ = on the current route)",
+            block_options,
+            format_func=edge_label,
+            key="sel_block",
             **_idx("sel_block", "blocked", block_options, NO_CLOSURE),
         )
         if ss.get("blocked", NO_CLOSURE) != NO_CLOSURE:
-          st.button("Reopen the road", key="unblock", on_click=set_block, args=(NO_CLOSURE,),
-                    use_container_width=True)
+          st.button("Reopen the road", key="unblock", on_click=set_block, args=(NO_CLOSURE,), use_container_width=True)
       detour_result_slot = st.empty()
 
   # ---------- DETOUR RESULT ----------
@@ -1086,44 +1331,51 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
     closed = edges_between(all_edges, resolve, blocked_idx)
     be = all_edges[blocked_idx]
     bs, bd = resolve(be.source), resolve(be.destination)
+    bd_m = seg_len_m(bs, bd, directed_index, all_edges)
     if bs in UPMIN_COORDS and bd in UPMIN_COORDS:
-      blocked_segment = (road_path(bs, bd), f"ROAD CLOSED · {bs} — {bd} · {be.distance:.0f} m · {be.id}")
+      blocked_segment = (road_path(bs, bd), f"ROAD CLOSED · {bs} — {bd} · {fmt_m(bd_m)} · {be.id}")
     if not closed & set(route_idxs):
       detour = {"status": "unaffected"}
     else:
-      alt = solve(walking, o_abbr, d_abbr, closed)
-      baseline_coords = path_coords
+      alt = solve_full(walking, closed=closed)
+      baseline_coords = base["coords"]
       if alt:
         route = alt
-        s_old = trip_seconds(shown(base), foot_m, travel)
-        s_new = trip_seconds(shown(alt), foot_m, travel)
-        detour = {"status": "detour", "delta": shown(alt) - shown(base),
-                  "new_m": shown(alt) + foot_m, "old_m": shown(base) + foot_m,
-                  "extra_s": s_new - s_old}
+        old_total = base["road_m"] + base["pin_m"]
+        new_total = alt["road_m"] + alt["pin_m"]
+        s_old = trip_seconds(base["road_m"], base["pin_m"], travel)
+        s_new = trip_seconds(alt["road_m"], alt["pin_m"], travel)
+        detour = {
+            "status": "detour",
+            "delta": new_total - old_total,
+            "new_m": new_total,
+            "old_m": old_total,
+            "extra_s": s_new - s_old,
+        }
       else:
         route = None
         detour = {"status": "blocked", "edge": f"{bs}—{bd}"}
 
   if mode == MODE_SP:
+    o_name = "Pin A" if origin_custom else o_abbr
+    d_name = "Pin B" if dest_custom else d_abbr
     if route:
-      path_coords = route_polyline(route["path"])
-      path_segments = build_segments(route["path"], route["eidx"], directed_index, all_edges,
-                                     node_by_abbr, walking)
-      mins = trip_minutes(shown(route), foot_m, travel)
-      o_name = "Pin A" if o["custom"] else o_abbr
-      d_name = "Pin B" if d["custom"] else d_abbr
-      summary = f"{o_name} → {d_name} · {fmt_m(shown(route) + foot_m)}"
+      path_coords = route["coords"]
+      path_segments = route["segments"]
+      total_dist_m = route["road_m"] + route["pin_m"]
+      mins = trip_minutes(route["road_m"], route["pin_m"], travel)
+      summary = f"{o_name} → {d_name} · {fmt_m(total_dist_m)}"
       if detour and detour["status"] == "detour":
         summary += f" · +{detour['delta']:.0f} m detour"
       summary += f" · about {mins} min by {travel}"
-      if foot_m >= 1:
-        summary += f" · {foot_m:.0f} m of it on foot"
+      if route["pin_m"] >= 1.0:
+        summary += f" · {fmt_m(route['pin_m'])} pin offset"
     elif detour and detour["status"] == "blocked":
       path_coords = None
-      summary = f"No alternative route from {o_abbr} to {d_abbr} while {detour['edge']} is closed"
+      summary = f"No alternative route from {o_name} to {d_name} while {detour['edge']} is closed"
     else:
       path_coords = None
-      summary = f"No route found from {o_abbr} to {d_abbr}"
+      summary = f"No route found from {o_name} to {d_name}"
 
   if detour_result_slot is not None:
     with detour_result_slot.container():
@@ -1133,22 +1385,26 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
           when = f"{ex:+.0f} s" if abs(ex) < 90 else f"{round(ex / 60):+d} min"
           st.markdown(
               '<div class="detour-card bad"><span class="big">{:+.0f} m detour</span><br>'
-              'New route: {} (was {}) · {}</div>'.format(
-                  detour["delta"], fmt_m(detour["new_m"]), fmt_m(detour["old_m"]), when),
+              "New route: {} (was {}) · {}</div>".format(
+                  detour["delta"], fmt_m(detour["new_m"]), fmt_m(detour["old_m"]), when
+              ),
               unsafe_allow_html=True,
           )
         elif detour["status"] == "blocked":
-          why = ("the one-way streets leave no legal way around." if not walking
-                 else "no other road connects these places.")
+          why = (
+              "the one-way streets leave no legal way around."
+              if not walking
+              else "no other road connects these places."
+          )
           st.markdown(
               '<div class="detour-card bad"><span class="big">No alternative route</span><br>'
-              f'Closing {escape(detour["edge"])} cuts you off: {why}</div>',
+              f"Closing {escape(detour['edge'])} cuts you off: {why}</div>",
               unsafe_allow_html=True,
           )
         else:
           st.markdown(
               '<div class="detour-card ok"><span class="big">No impact</span><br>'
-              'The closed road is not on your shortest path.</div>',
+              "The closed road is not on your shortest path.</div>",
               unsafe_allow_html=True,
           )
 
@@ -1176,13 +1432,19 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
 
   returned = ["last_object_clicked", "last_object_clicked_tooltip"]
   if ss.get("place"):
-    returned.append("last_clicked")  # only listen to empty-map clicks while placing a pin
+    returned.append("last_clicked")
 
   def draw_map_box(map_height):
     with st.container(key="mapframe"):
       st.markdown('<div class="map-tab">MAP</div>', unsafe_allow_html=True)
+      if route_map is None:
+        st.error("Map failed to render.")
+        return
       event = st_folium(
-          route_map, key="main_map", use_container_width=True, height=map_height,
+          route_map,
+          key="main_map",
+          use_container_width=True,
+          height=map_height,
           returned_objects=returned,
       )
       st.markdown(f'<div class="route-summary">{escape(summary)}</div>', unsafe_allow_html=True)
@@ -1198,14 +1460,16 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
 
 
 def render_dataset_page(title, sort_key, headers, rows, default_desc):
-  """headers: list of (label, field, centered?); rows: list of dicts with '_n' sort key."""
   ss = st.session_state
   desc = ss.setdefault(sort_key, default_desc)
 
   c_title, c_sort, _ = st.columns([2, 1, 7], vertical_alignment="center")
   c_title.markdown(f'<div class="modes-block">{title}</div>', unsafe_allow_html=True)
   c_sort.button(
-      ":material/swap_vert:", key=f"{sort_key}_btn", on_click=flip_sort, args=(sort_key,),
+      ":material/swap_vert:",
+      key=f"{sort_key}_btn",
+      on_click=flip_sort,
+      args=(sort_key,),
       help="Reverse ID order",
   )
 
@@ -1232,16 +1496,13 @@ def render_dataset_page(title, sort_key, headers, rows, default_desc):
 
 
 def main():
-  # --- GRAPH INITIALIZATION ---
   graph, errors = build_graph()
   all_nodes = graph.get_all_nodes()
   all_edges = graph.get_all_edges()
 
-  # Buildings for the dropdowns (intersections stay on the graph)
   campus_index = build_campus_index(graph)
   building_options = [n.abbreviation for n in all_nodes if n.node_type == "Building"]
 
-  # Every node with known coordinates -> (lat, lon), plus its type for marker size
   map_nodes, node_types = {}, {}
   for n in all_nodes:
     if n.abbreviation in UPMIN_COORDS:
@@ -1249,12 +1510,11 @@ def main():
       map_nodes[label] = UPMIN_COORDS[n.abbreviation]
       node_types[label] = n.node_type
 
-  # --- PAGE STATE + STYLE ---
   page = st.session_state.setdefault("page", PAGE_MAP)
   page_bg = (
-      "linear-gradient(180deg, #f3f0e8 0%, #e4ece1 100%)"
+      "linear-gradient(180deg, #f7f3eb 0%, #ebe2d3 100%)"
       if page == PAGE_MAP
-      else "linear-gradient(180deg, #1c2a30 0%, #2f4a50 100%)"
+      else "linear-gradient(180deg, #1d2130 0%, #323852 100%)"
   )
   active_nav = dict(NAV)[page]
   st.markdown(
@@ -1272,7 +1532,8 @@ def main():
       render_map_page(graph, all_nodes, all_edges, campus_index, building_options, map_nodes, node_types)
     elif page == PAGE_NODES:
       render_dataset_page(
-          "NODES", "nodes_desc",
+          "NODES",
+          "nodes_desc",
           [("ID", "id", True), ("NAME", "name", False), ("ABBR", "abbr", False), ("TYPE", "type", False)],
           [
               {"_n": _num(n.id), "id": n.id, "name": n.name, "abbr": n.abbreviation, "type": n.node_type}
@@ -1282,14 +1543,21 @@ def main():
       )
     else:
       render_dataset_page(
-          "EDGES", "edges_desc",
+          "EDGES",
+          "edges_desc",
           [
-              ("ID", "id", True), ("SOURCE", "source", False), ("DESTINATION", "destination", False),
-              ("DISTANCE", "distance", False), ("DIRECTION", "direction", False),
+              ("ID", "id", True),
+              ("SOURCE", "source", False),
+              ("DESTINATION", "destination", False),
+              ("DISTANCE (m)", "distance", False),
+              ("DIRECTION", "direction", False),
           ],
           [
               {
-                  "_n": _num(e.id), "id": e.id, "source": e.source, "destination": e.destination,
+                  "_n": _num(e.id),
+                  "id": e.id,
+                  "source": e.source,
+                  "destination": e.destination,
                   "distance": round(e.distance, 2),
                   "direction": "Two-way" if e.bidirectional else "One-way",
               }
