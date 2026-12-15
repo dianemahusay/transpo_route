@@ -1,5 +1,3 @@
-#from dataset import build_graph
-
 def reconstruct_path(previous, destination):
 
     # Start from the destination
@@ -26,8 +24,6 @@ def dijkstra(graph, start, destination):
     if not graph.node_exists(destination):
         raise ValueError(f"Unknown destination: {destination}")
 
-    # LEVEL 2: Initialize data structures
-
     # Initialize distances
     distances = {}
 
@@ -48,8 +44,7 @@ def dijkstra(graph, start, destination):
     # Starting location has a distance of zero
     distances[start] = 0
 
-    # LEVEL 3: Select the nearest unvisited node
-
+    #Select the nearest unvisited node
     while unvisited:
 
         # Find the unvisited node with the smallest distance
@@ -69,9 +64,7 @@ def dijkstra(graph, start, destination):
         # Mark the current node as visited
         unvisited.remove(current)
 
-        
-        # LEVEL 4: Examine neighboring nodes
-
+        #Examine neighboring nodes
         for neighbor, weight in graph.get_neighbors(current):
 
             # Skip nodes that have already been visited
