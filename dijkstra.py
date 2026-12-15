@@ -1,5 +1,16 @@
-#from dataset import build_graph
+<<<<<<< HEAD
+=======
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
 
+
+# --- PATH RECONSTRUCTION ---
+>>>>>>> 66cda01ca022b5116eba6a50f5f38cedace1aa68
 def reconstruct_path(previous, destination):
 
     # Start from the destination
@@ -17,6 +28,7 @@ def reconstruct_path(previous, destination):
     return path
 
 
+# --- DIJKSTRA'S SHORTEST-PATH ALGORITHM ---
 def dijkstra(graph, start, destination):
 
     # Check if starting point and destination exist
@@ -25,8 +37,6 @@ def dijkstra(graph, start, destination):
 
     if not graph.node_exists(destination):
         raise ValueError(f"Unknown destination: {destination}")
-
-    # LEVEL 2: Initialize data structures
 
     # Initialize distances
     distances = {}
@@ -48,8 +58,7 @@ def dijkstra(graph, start, destination):
     # Starting location has a distance of zero
     distances[start] = 0
 
-    # LEVEL 3: Select the nearest unvisited node
-
+    #Select the nearest unvisited node
     while unvisited:
 
         # Find the unvisited node with the smallest distance
@@ -69,9 +78,7 @@ def dijkstra(graph, start, destination):
         # Mark the current node as visited
         unvisited.remove(current)
 
-        
-        # LEVEL 4: Examine neighboring nodes
-
+        #Examine neighboring nodes
         for neighbor, weight in graph.get_neighbors(current):
 
             # Skip nodes that have already been visited

@@ -1,10 +1,21 @@
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+# --- TEST IMPORTS ---
 import unittest
 
 from graph import Graph, Node, Edge
 
 
+# --- GRAPH TEST CLASS ---
 class TestGraph(unittest.TestCase):
 
+    # --- TEST SETUP ---
     def setUp(self):
         self.graph = Graph()
 
@@ -18,7 +29,7 @@ class TestGraph(unittest.TestCase):
             Node(2, "School of Management", "SOM", "Building")
         )
 
-    # Test adding nodes
+    # --- NODE AND EDGE TESTS ---
     def test_add_node(self):
         self.assertEqual(self.graph.get_node_count(), 3)
         self.assertTrue(self.graph.node_exists("CSM"))
@@ -141,5 +152,6 @@ class TestGraph(unittest.TestCase):
         self.assertTrue(self.graph.is_connected())
 
 
+# --- TEST RUNNER ---
 if __name__ == "__main__":
     unittest.main()

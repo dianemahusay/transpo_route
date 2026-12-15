@@ -1,12 +1,12 @@
-"""Road-following geometry for graph edges.
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
 
-Straight node-to-node lines look wrong on a map, so each edge is snapped to the real
-road using a free OpenStreetMap-based routing service (car profile, so it follows the
-road itself and goes AROUND roundabouts instead of through them). Results are cached
-in memory and in `road_geometry_cache_v5.json` next to this file, so the network is only
-needed the first time. If the service is unreachable or rate-limited, the edge is drawn
-straight for now and retried later (failures are never cached).
-"""
+# --- PYTHON IMPORTS ---
 import json
 import math
 import os
@@ -19,6 +19,7 @@ try:
 except ImportError:  # pragma: no cover
   requests = None
 
+# --- ROAD-GEOMETRY CACHE AND NETWORK SETTINGS ---
 CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "road_geometry_cache_v5.json")
 ROUTER_URL = (
     "https://routing.openstreetmap.de/routed-car/route/v1/driving/"
@@ -37,6 +38,7 @@ _fail_until = 0.0
 _abort = threading.Event()   # set when the network is unreachable: stop the whole batch
 
 
+# --- COORDINATE AND DISTANCE HELPERS ---
 def _tup(c):
   return (float(c[0]), float(c[1]))
 
@@ -57,6 +59,7 @@ def _haversine_m(a, b):
   return 2 * r * math.asin(math.sqrt(h))
 
 
+# --- CACHE STORAGE ---
 def _ensure_loaded():
   global _memory
   if _memory is None:
@@ -78,6 +81,7 @@ def _save():
     pass  # read-only folder: just keep the in-memory cache
 
 
+# --- ROUTING API REQUESTS ---
 def _route(a, b):
   """One routing request. -> ('ok', points, metres) | ('noroute', None, None) | ('error', None, None)"""
   url = ROUTER_URL.format(lat1=a[0], lon1=a[1], lat2=b[0], lon2=b[1])
@@ -108,6 +112,7 @@ def _route(a, b):
   return "error", None, None
 
 
+# --- ROUTE FETCH AND VALIDATION ---
 def _fetch(item):
   """item = (a, b, dataset_distance_m). -> ('ok', points) | ('straight', points) | ('error', None).
 
@@ -147,6 +152,7 @@ def _fetch(item):
   return "ok", pts
 
 
+# --- PUBLIC CACHE API ---
 def needs_fetch(pairs):
   if OFFLINE or time.time() < _fail_until:
     return False

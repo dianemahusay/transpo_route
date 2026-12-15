@@ -1,8 +1,16 @@
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+# --- PYTHON IMPORTS ---
 import math
 from collections import deque
 
 
-#Represents a building or road intersection in the campus
 class Node:
     def __init__(self, node_id, name, abbreviation,
                  node_type, latitude=None, longitude=None):
@@ -39,15 +47,13 @@ class Edge:
         self.weight = distance
 
 
-
-# Manages the campus road network using an adjacency list
 class Graph:
     def __init__(self):
         self.nodes = {}                  # Dictionary for storing nodes by their abbreviations
         self.edges = []                  # List for storing all road connections
         self.adjacency_list = {}         # Nested dictionary for storing neighbors and edge weights
 
-    # Add a node (building or intersection)
+    # Add a node
     def add_node(self, node):
         if node.abbreviation in self.nodes:                             # Prevent duplicate node abbreviations
             raise ValueError("Duplicate node abbreviation.")
@@ -58,7 +64,7 @@ class Graph:
         self.nodes[node.abbreviation] = node
         self.adjacency_list[node.abbreviation] = {}
 
-    # Add a road connection between two nodes
+    # Add a road segment
     def add_edge(self, edge):
         if not self.node_exists(edge.source):                          # Check if the source node exists
             raise ValueError(f"Unknown node: {edge.source}")
@@ -126,6 +132,7 @@ class Graph:
     def get_edge_count(self):
         return len(self.edges)
 
+    # --- GRAPH ANALYSIS ---
     # Check reachable nodes using BFS
     def get_reachable_nodes(self, start):
         if not self.node_exists(start):              # Return an empty set if the starting node does not exist
