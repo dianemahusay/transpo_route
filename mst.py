@@ -1,9 +1,13 @@
-# Minimum Spanning Tree using Kruskal's algorithm
-# Finds the core road network: the shortest set of roads that
-# still connects every building and intersection
-# Edge weight = road distance in meters
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
 
-# UNION-FIND (tracks which nodes are already connected)
+
+# --- UNION-FIND DATA STRUCTURE ---
 class UnionFind:
     def __init__(self, nodes):
         # Each node starts in its own group
@@ -38,7 +42,7 @@ class UnionFind:
 
         return True
 
-# KRUSKAL'S ALGORITHM
+# --- KRUSKAL'S ALGORITHM ---
 # Each road is (source, destination, distance, edge_id)
 def kruskal_mst(nodes, roads):
     union_find = UnionFind(nodes)
@@ -78,7 +82,7 @@ def kruskal_mst(nodes, roads):
         "connected": len(nodes) > 0 and len(core_roads) == len(nodes) - 1
     }
 
-# BUILD THE CORE ROAD NETWORK FROM A GRAPH (main function for app.py / UI)
+# --- GRAPH-TO-MST ADAPTER ---
 def build_road_network_mst(graph):
     nodes = [node.abbreviation for node in graph.get_all_nodes()]
 
@@ -90,7 +94,7 @@ def build_road_network_mst(graph):
 
     return kruskal_mst(nodes, roads)
 
-# DISPLAY RESULT
+# --- MST RESULT DISPLAY ---
 def print_mst_result(result):
     print("\n===== KRUSKAL'S STEPS =====")
 

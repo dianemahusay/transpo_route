@@ -1,3 +1,12 @@
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+# --- TEST IMPORTS ---
 import unittest
 
 from graph import Graph, Node, Edge
@@ -10,8 +19,10 @@ from hash_table import (
 )
 
 
+# --- BASIC HASH TABLE TEST CLASS ---
 class TestHashTable(unittest.TestCase):
 
+    # --- TEST SETUP ---
     def setUp(self):
         self.table = HashTable()
 
@@ -172,8 +183,10 @@ class TestHashTable(unittest.TestCase):
         self.assertEqual(next_prime(32), 37)
 
 
+# --- CAMPUS HASH INDEX TEST CLASS ---
 class TestCampusHashIndex(unittest.TestCase):
 
+    # --- TEST SETUP ---
     def setUp(self):
         self.graph = Graph()
 
@@ -286,5 +299,6 @@ class TestCampusHashIndex(unittest.TestCase):
         self.assertEqual(node.name, "Administration Building")
 
 
+# --- TEST RUNNER ---
 if __name__ == "__main__":
     unittest.main()

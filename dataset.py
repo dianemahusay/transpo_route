@@ -1,5 +1,15 @@
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+# --- PROJECT IMPORTS ---
 from graph import Node, Edge, Graph
 
+# --- CAMPUS NODE DATA ---
 # Node ID, Name, Abbreviation, Node Type
 
 NODE_DATA = [
@@ -37,10 +47,7 @@ NODE_DATA = [
 # True  = Two-way road
 # False = One-way road
 
-# Edge ID, Source, Destination, Distance (m), Bidirectional
-# True  = Two-way road
-# False = One-way road
-
+# --- CAMPUS EDGE DATA ---
 EDGE_DATA = [
 
     # SPORTS COMPLEX / DHK ROAD NETWORK
@@ -93,7 +100,7 @@ EDGE_DATA = [
 ]
 
 
-# Building abbreviation: designated access intersection
+# --- BUILDING ACCESS POINTS ---
 BUILDING_ACCESS = {
     "CSM": "INT10",
     "ADMIN": "INT07",
@@ -106,7 +113,7 @@ BUILDING_ACCESS = {
     "KAL": "INT03",
 }
 
-# UPMin Campus coordinates 
+# --- CAMPUS COORDINATES ---
 UPMIN_COORDS = {
     "ADMIN": (7.0857, 125.4849),  # CHSS Admin Building (west of Oblation Circle)
     "SOM": (7.0870, 125.4841),  # School of Management (north, University Ave)
@@ -143,7 +150,7 @@ UPMIN_COORDS = {
     "INT17": (7.08442, 125.47948)
 }
 
-# CONSTRUCT THE GRAPH
+# --- GRAPH CONSTRUCTION ---
 def build_graph(node_data=None, edge_data=None):
 
     graph = Graph()

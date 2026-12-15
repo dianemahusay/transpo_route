@@ -1,5 +1,13 @@
-#from dataset import build_graph
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
 
+
+# --- PATH RECONSTRUCTION ---
 def reconstruct_path(previous, destination):
 
     # Start from the destination
@@ -17,6 +25,7 @@ def reconstruct_path(previous, destination):
     return path
 
 
+# --- DIJKSTRA'S SHORTEST-PATH ALGORITHM ---
 def dijkstra(graph, start, destination):
 
     # Check if starting point and destination exist
