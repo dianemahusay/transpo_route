@@ -1,3 +1,16 @@
+<<<<<<< HEAD
+=======
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+
+# --- PATH RECONSTRUCTION ---
+>>>>>>> 66cda01ca022b5116eba6a50f5f38cedace1aa68
 def reconstruct_path(previous, destination):
 
     # Start from the destination
@@ -15,6 +28,7 @@ def reconstruct_path(previous, destination):
     return path
 
 
+# --- DIJKSTRA'S SHORTEST-PATH ALGORITHM ---
 def dijkstra(graph, start, destination):
 
     # Check if starting point and destination exist

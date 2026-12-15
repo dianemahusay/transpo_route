@@ -1,3 +1,12 @@
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+# --- PYTHON AND PROJECT IMPORTS ---
 import heapq
 import math
 import re
@@ -16,12 +25,14 @@ from mst import build_road_network_mst
 from hash_table import build_campus_index
 import road_geometry
 
+# --- OPTIONAL MANUAL ROAD GEOMETRY ---
 try:  # optional hand-drawn road shapes: {"E05": [(lat, lon), ...]} from source to destination
   from dataset import ROAD_GEOMETRY
 except ImportError:
   ROAD_GEOMETRY = {}
 _MANUAL = {}  # (source_abbr, dest_abbr) -> full polyline, rebuilt on every run
 
+# --- STREAMLIT PAGE CONFIGURATION ---
 st.set_page_config(
     page_title="UPMin Campus Transportation Guide",
     page_icon="🧭",
@@ -29,7 +40,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# --- UI CONSTANTS ---
+# --- PAGE AND TRAVEL CONSTANTS ---
 PAGE_MAP, PAGE_NODES, PAGE_EDGES = "MAP", "NODE DATASET", "EDGE DATASET"
 NAV = [(PAGE_MAP, "nav_map"), (PAGE_NODES, "nav_nodes"), (PAGE_EDGES, "nav_edges")]
 
@@ -44,6 +55,7 @@ RING_SPUR = "ADMIN"
 PLACE_OFF = "off"
 NO_CLOSURE = -1
 
+# --- STREAMLIT AND APPLICATION STYLES ---
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Space+Mono:wght@400;700&display=swap');
@@ -357,6 +369,7 @@ CSS = """
 </style>
 """
 
+# --- PIXEL ICONS AND ANIMATION SPRITES ---
 PIN_SVG = (
     '<svg width="24" height="30" viewBox="0 0 9 11" shape-rendering="crispEdges" fill="#e3b23c">'
     '<path d="M2 0h5v1h1v1h1v4H8v1H7v1H6v1H5v1H4V9H3V8H2V7H1V6H0V2h1V1h1z"/>'
@@ -391,7 +404,7 @@ COMMUTE_SVG = (
 )
 
 
-# --- SMALL HELPERS ---
+# --- GENERAL STATE AND FORMAT HELPERS ---
 def _num(value):
   digits = "".join(ch for ch in str(value) if ch.isdigit())
   return int(digits) if digits else 0
@@ -429,6 +442,9 @@ def set_endpoint(kind, abbr):
   ss[kind] = abbr
   ss["sel_origin" if kind == "origin" else "sel_dest"] = abbr
   ss.pop("pin_" + kind, None)
+
+
+# --- DISTANCE AND GEOMETRY HELPERS ---
 
 
 def pick_node(kind, abbr, coords, is_building):
@@ -806,7 +822,7 @@ def handle_map_event(event, building_coords, abbr_set):
       return
 
 
-# --- RENDERERS ---
+# --- STREAMLIT HEADER, CONTROLS, AND DATASET RENDERERS ---
 def render_graph_info(graph):
   isolated = graph.get_isolated_nodes()
   rows = [
@@ -1459,6 +1475,7 @@ def render_map_page(graph, all_nodes, all_edges, campus_index, options, map_node
       draw_map_box(680)
 
 
+# --- DATASET TABLE RENDERER ---
 def render_dataset_page(title, sort_key, headers, rows, default_desc):
   ss = st.session_state
   desc = ss.setdefault(sort_key, default_desc)
@@ -1495,6 +1512,7 @@ def render_dataset_page(title, sort_key, headers, rows, default_desc):
   )
 
 
+# --- STREAMLIT APPLICATION ENTRY POINT ---
 def main():
   graph, errors = build_graph()
   all_nodes = graph.get_all_nodes()

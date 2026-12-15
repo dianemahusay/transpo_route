@@ -1,13 +1,17 @@
-# Hash Table with separate chaining + Campus lookup index
-# Gives O(1) average lookups for nodes (by abbreviation, name, ID)
-# and edges (by edge ID) in the Campus Transportation Guide
-# No built-in dict is used for storage: the table is a list of buckets
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
 
+# --- HASH TABLE CONSTANTS ---
 INITIAL_CAPACITY = 31       # prime starting size
 MAX_LOAD_FACTOR = 0.7       # resize when the load factor goes above this
 
 
-# PRIME HELPERS (capacity is always a prime number)
+# --- PRIME-NUMBER HELPERS ---
 def is_prime(number):
     if number < 2:
         return False
@@ -35,7 +39,7 @@ def next_prime(number):
     return candidate
 
 
-# HASH TABLE (separate chaining)
+# --- CUSTOM HASH TABLE (SEPARATE CHAINING) ---
 class HashTable:
     # Each bucket is a list of (key, value) pairs
     def __init__(self, capacity=INITIAL_CAPACITY):
@@ -198,7 +202,7 @@ class HashTable:
         return f"HashTable(size={self.size}, capacity={self.capacity})"
 
 
-# CAMPUS HASH INDEX (fast lookups for the Graph's nodes and edges)
+# --- CAMPUS HASH INDEX ---
 # Keys are normalized so callers do not need to worry about case:
 #   abbreviation -> uppercase    full name -> lowercase
 #   node ID      -> integer      edge ID   -> uppercase

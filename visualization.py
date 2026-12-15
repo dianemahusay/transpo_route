@@ -1,9 +1,18 @@
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+# --- PYTHON AND PROJECT IMPORTS ---
 import folium
 from branca.element import MacroElement
 from folium.plugins import PolyLineTextPath
 from jinja2 import Template
 
-# Unique Palette: Midnight Slate, Burnt Sienna, Amber Gold, & Warm Sand
+# --- MAP COLOR PALETTE ---
 ACCENT = "#b84a39"       # burnt sienna / terracotta primary accent
 ROUTE = "#1d6f8a"        # deep coastal teal-blue for active route highlight
 INK = "#232738"          # deep midnight ink
@@ -17,6 +26,7 @@ WALK_ONLY = "#d97706"    # amber-ochre: walkable against one-way traffic
 ORIGIN_PIN = "#2a7b58"   # forest emerald for Pin A
 DEST_PIN = "#7b2cbf"     # royal violet for Pin B
 
+# --- MAP TILE SETTINGS ---
 TILE_STYLES = {
     "Street": {"tiles": "OpenStreetMap"},
     "Satellite": {
@@ -26,6 +36,7 @@ TILE_STYLES = {
 }
 
 
+# --- CUSTOM MAP ICONS ---
 def _square_icon(size, fill, border):
   half = size // 2
   html = (
@@ -50,6 +61,7 @@ def _pin_icon(letter, color):
   return folium.DivIcon(html=html, icon_size=(34, 44), icon_anchor=(17, 36))
 
 
+# --- MAP MARKER DRAG EVENT ---
 class _DragEndAsClick(MacroElement):
   """When a pin is dropped, fire a 'click' on it at its new position so
   streamlit-folium reports it via last_object_clicked (+ tooltip)."""
@@ -70,6 +82,7 @@ class _DragEndAsClick(MacroElement):
     self.marker_name = marker.get_name()
 
 
+# --- ROUTE MAP CONSTRUCTION ---
 def create_route_map(
     nodes,
     path_coords=None,

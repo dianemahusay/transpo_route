@@ -1,7 +1,17 @@
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+# --- PYTHON IMPORTS ---
 import math
 from collections import deque
 
 
+# --- NODE AND EDGE CLASSES ---
 class Node:
     def __init__(self, node_id, name, abbreviation,
                  node_type, latitude=None, longitude=None):
@@ -29,13 +39,14 @@ class Edge:
         self.weight = distance
 
 
+# --- GRAPH ADJACENCY-LIST CLASS ---
 class Graph:
     def __init__(self):
         self.nodes = {}
         self.edges = []
         self.adjacency_list = {}
 
-    # Add a node
+    # --- NODE OPERATIONS ---
     def add_node(self, node):
         if node.abbreviation in self.nodes:
             raise ValueError("Duplicate node abbreviation.")
@@ -46,7 +57,7 @@ class Graph:
         self.nodes[node.abbreviation] = node
         self.adjacency_list[node.abbreviation] = {}
 
-    # Add a road segment
+    # --- EDGE OPERATIONS ---
     def add_edge(self, edge):
         if not self.node_exists(edge.source):
             raise ValueError(f"Unknown node: {edge.source}")
@@ -111,6 +122,7 @@ class Graph:
     def get_edge_count(self):
         return len(self.edges)
 
+    # --- GRAPH ANALYSIS ---
     # Check reachable nodes using BFS
     def get_reachable_nodes(self, start):
         if not self.node_exists(start):

@@ -1,11 +1,22 @@
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+# --- TEST IMPORTS ---
 import unittest
 
 from graph import Graph, Node, Edge
 from dijkstra import dijkstra, reconstruct_path
 
 
+# --- DIJKSTRA TEST CLASS ---
 class TestDijkstra(unittest.TestCase):
 
+    # --- TEST SETUP ---
     def setUp(self):
         """Create a sample campus graph before each test."""
 
@@ -36,7 +47,7 @@ class TestDijkstra(unittest.TestCase):
         self.graph.add_edge(Edge(4, "SOM", "KAL", 100))
         self.graph.add_edge(Edge(5, "LIB", "KAL", 50))
 
-    # Test shortest path
+    # --- SHORTEST-PATH TESTS ---
     def test_shortest_path(self):
         path, distance = dijkstra(self.graph, "CSM", "SOM")
 
@@ -104,5 +115,6 @@ class TestDijkstra(unittest.TestCase):
         self.assertEqual(path, ["CSM", "ADMIN", "SOM", "KAL"])
 
 
+# --- TEST RUNNER ---
 if __name__ == "__main__":
     unittest.main()

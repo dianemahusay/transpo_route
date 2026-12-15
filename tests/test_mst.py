@@ -1,3 +1,12 @@
+# Group 3 
+# Micarandayo, Sybil
+# Jaca, Mary Gwyneth Grace
+# Travero, Princess Dianne
+# Arroyo, Natasha Christine
+# Catacutan, Rhea Grace
+# Mahusay, Diane
+
+# --- TEST IMPORTS ---
 import unittest
 
 from graph import Graph, Node, Edge
@@ -8,8 +17,10 @@ from mst import (
 )
 
 
+# --- UNION-FIND TEST CLASS ---
 class TestUnionFind(unittest.TestCase):
 
+    # --- TEST SETUP ---
     def setUp(self):
         self.uf = UnionFind(["CSM", "ADMIN", "SOM", "LIB"])
 
@@ -51,8 +62,10 @@ class TestUnionFind(unittest.TestCase):
         )
 
 
+# --- KRUSKAL MST TEST CLASS ---
 class TestKruskalMST(unittest.TestCase):
 
+    # --- TEST SETUP ---
     def setUp(self):
         # Sample campus road network
         self.nodes = ["CSM", "ADMIN", "SOM", "LIB"]
@@ -167,8 +180,10 @@ class TestKruskalMST(unittest.TestCase):
         self.assertTrue(result["connected"])
 
 
+# --- MST GRAPH-INTEGRATION TEST CLASS ---
 class TestBuildRoadNetworkMST(unittest.TestCase):
 
+    # --- TEST SETUP ---
     def setUp(self):
         self.graph = Graph()
 
@@ -210,5 +225,6 @@ class TestBuildRoadNetworkMST(unittest.TestCase):
             self.assertIn(road[1], self.graph.nodes)
 
 
+# --- TEST RUNNER ---
 if __name__ == "__main__":
     unittest.main()
