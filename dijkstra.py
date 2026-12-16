@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-=======
 # Group 3 
 # Micarandayo, Sybil
 # Jaca, Mary Gwyneth Grace
@@ -10,7 +8,6 @@
 
 
 # --- PATH RECONSTRUCTION ---
->>>>>>> 66cda01ca022b5116eba6a50f5f38cedace1aa68
 def reconstruct_path(previous, destination):
 
     # Start from the destination
